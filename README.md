@@ -1,16 +1,29 @@
-# Web Ôn Thi Trắc Nghiệm - Lịch Sử Đảng Cộng Sản Việt Nam
+# Luyện Thi Trắc Nghiệm Đa Môn (Product Web App)
 
-Bản clone chuẩn xác 100% từ tệp `On_Thi_Lich_Su_Dang_325_Cau.html` với đầy đủ **325 câu hỏi** chuẩn hóa theo 5 chuyên đề và 3 cấp độ khó (Dễ – Trung bình – Khó).
+Nền tảng ôn thi trắc nghiệm đa môn xây dựng bằng **Next.js (App Router) + Tailwind CSS** và **Supabase (Auth, PostgreSQL RLS, Storage)** — triển khai miễn phí trên **Vercel**.
 
 ## Tính năng chính
-- **325 câu hỏi đầy đủ đáp án** (5 chương: Chương Nhập môn, Chương 1, Chương 2, Chương 3, Tổng hợp & Chuyên đề).
-- **3 chế độ luyện tập**: Thi thử chuẩn (50 câu / 60 phút), Ôn tập tức thì (chọn xong hiện đúng/sai ngay), Tùy chỉnh tự do.
-- **Phân tầng đề thi linh hoạt**: Dễ → Trung bình → Khó, xáo trộn toàn bộ hoặc theo thứ tự chương; tỷ lệ chuẩn `40% / 40% / 20%`, nền tảng `60% / 30% / 10%`, nâng cao `20% / 40% / 40%` hoặc tự nhập `%`.
-- **Phòng thi trực quan**: Đồng hồ đếm ngược (nhấp nháy cảnh báo khi còn dưới 5 phút), lưới câu hỏi, cắm cờ đánh dấu, phím tắt (`1-4` / `A-D`, `←` / `→`, `F`), làm lại các câu sai, tra cứu ngân hàng câu hỏi nhanh.
+- **Trang chủ Đa môn:** Tìm kiếm môn học, xem số câu hỏi theo độ khó & số tài liệu.
+- **Phân quyền 3 cấp độ:**
+  - **Khách (Chưa đăng nhập):** Xem trang chủ & làm thử **5–10 câu** mỗi môn (server ẩn đáp án, chỉ trả tổng điểm).
+  - **Học viên (`user`):** Thi chuẩn 50 câu/60 phút, Ôn tập tức thì, Tùy chỉnh đề, xem chi tiết đáp án, làm lại câu sai, Tra cứu ngân hàng đề, tải Tài liệu & lưu Lịch sử thi.
+  - **Quản trị viên (`admin`):** Có toàn bộ quyền của học viên + Trang `/admin` để thêm/sửa/ẩn/xóa môn thi, thêm câu hỏi lẻ hoặc **Import hàng loạt từ `.docx` (tự nhận diện đáp án tô đỏ/in đậm)**, upload tài liệu và quản lý phân quyền tài khoản.
 
-## Cách sử dụng
-- **Chạy Offline 100%:** Mở trực tiếp `index.html` hoặc `On_Thi_Lich_Su_Dang_325_Cau.html` bằng trình duyệt bất kỳ.
-- **Chạy Unit Test:**
-  ```bash
-  node --test tests/examEngine.test.mjs
-  ```
+## Cài đặt Supabase & Chạy Local
+1. Tạo project miễn phí trên [Supabase](https://supabase.com).
+2. Vào **SQL Editor** và chạy lần lượt:
+   - `supabase/schema.sql` (tạo bảng, trigger, RPC làm thử bảo mật, RLS & Storage bucket)
+   - `supabase/seed_lsd.sql` (nạp sẵn môn **Lịch sử Đảng Cộng sản Việt Nam** với 325 câu hỏi)
+3. Copy `.env.example` thành `.env.local` và điền `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (cũng như thêm 2 biến này vào **Vercel → Settings → Environment Variables**).
+4. Đăng ký tài khoản của bạn trên web, rồi chạy lệnh SQL sau trong Supabase SQL Editor để cấp quyền Admin đầu tiên:
+   ```sql
+   update public.profiles set role = 'admin' where email = 'email-cua-ban@example.com';
+   ```
+
+## Lệnh phát triển & Kiểm thử
+```bash
+npm install
+npm run typecheck
+npm test
+npm run build
+```

@@ -1,0 +1,38 @@
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import { isRedHex, parseDocxBuffer } from '@/lib/docxParser';
+
+describe('DOCX Red & Bold Answer Parser', () => {
+  it('identifies red hex colors accurately while rejecting non-red colors', () => {
+    expect(isRedHex('FF0000')).toBe(true);
+    expect(isRedHex('#C00000')).toBe(true);
+    expect(isRedHex('000000')).toBe(false);
+    expect(isRedHex('1D4ED8')).toBe(false);
+  });
+
+  it('extracts questions and identifies red+bold option from real .docx XML', async () => {
+    const xml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+      <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+        <w:body>
+          <w:p><w:r><w:t>Chương 1: Khởi đầu</w:t></w:r></w:p>
+          <w:p><w:r><w:t>Câu 1: Đảng Cộng sản Việt Nam thành lập năm nào?</w:t></w:r></w:p>
+          <w:p><w:r><w:t>A. 1925</w:t></w:r></w:p>
+          <w:p><w:r><w:rPr><w:b/><w:color w:val="FF0000"/></w:rPr><w:t>B. 1930</w:t></w:r></w:p>
+          <w:p><w:r><w:t>C. 1945</w:t></w:r></w:p>
+          <w:p><w:r><w:t>D. 1954</w:t></w:r></w:p>
+        </w:body>
+      </w:document>`;
+
+    const zip = new JSZip();
+    zip.file('word/document.xml', xml);
+    const buffer = await zip.generateAsync({ type: 'uint8array' });
+
+    const parsed = await parseDocxBuffer(buffer);
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0].chapter).toBe('Chương 1: Khởi đầu');
+    expect(parsed[0].question).toBe('Đảng Cộng sản Việt Nam thành lập năm nào?');
+    expect(parsed[0].options).toEqual(['1925', '1930', '1945', '1954']);
+    expect(parsed[0].correct).toBe(1);
+    expect(parsed[0].confidence).toBe('red-bold');
+  });
+});

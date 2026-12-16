@@ -1,0 +1,77 @@
+import { describe, expect, it } from 'vitest';
+import {
+  DIFF_LABELS,
+  buildExamQuestions,
+  filterQuestionBank,
+  gradeExam,
+} from '@/lib/examEngine';
+import { getFallbackCatalogItem, getFallbackQuestions } from '@/lib/catalog';
+
+describe('Exam Engine & 325-question seed integrity', () => {
+  const bank = getFallbackQuestions();
+
+  it('contains all 325 valid History questions without gaps', () => {
+    expect(bank).toHaveLength(325);
+    const catalog = getFallbackCatalogItem();
+    expect(catalog.question_count).toBe(325);
+    expect(catalog.easy_count).toBe(68);
+    expect(catalog.medium_count).toBe(184);
+    expect(catalog.hard_count).toBe(73);
+    expect(catalog.chapters).toHaveLength(5);
+  });
+
+  it('builds 50 balanced progressive questions and preserves right option after shuffle', () => {
+    let seed = 42;
+    const rng = () => {
+      seed = (seed * 1664525 + 1013904223) % 4294967296;
+      return seed / 4294967296;
+    };
+
+    const exam = buildExamQuestions(
+      bank,
+      { requestedCount: 50, orderMode: 'progressive', preset: 'balanced', shuffleOptions: true },
+      rng
+    );
+
+    expect(exam).toHaveLength(50);
+    expect(exam.filter((q) => q.difficulty === 'easy')).toHaveLength(20);
+    expect(exam.filter((q) => q.difficulty === 'medium')).toHaveLength(20);
+    expect(exam.filter((q) => q.difficulty === 'hard')).toHaveLength(10);
+
+    for (let i = 1; i < exam.length; i++) {
+      expect(DIFF_LABELS[exam[i - 1].difficulty].order).toBeLessThanOrEqual(
+        DIFF_LABELS[exam[i].difficulty].order
+      );
+    }
+
+    for (const q of exam) {
+      expect(q.displayOptions[q.displayCorrect]).toBe(q.options[q.correct ?? 0]);
+    }
+  });
+
+  it('grades exam and produces accurate score10 and breakdown stats', () => {
+    const exam = buildExamQuestions(bank, { requestedCount: 10, shuffleOptions: false });
+    const answers = exam.map((q, idx) => (idx < 8 ? q.displayCorrect : null));
+    const res = gradeExam(exam, answers, 3600, 3000);
+
+    expect(res.correctCount).toBe(8);
+    expect(res.wrongCount).toBe(2);
+    expect(res.score10).toBe('8.00');
+    expect(res.percent).toBe(80);
+    expect(res.usedMin).toBe(10);
+    expect(res.usedSec).toBe(0);
+  });
+
+  it('filters question bank by keyword, chapter, and difficulty', () => {
+    const filtered = filterQuestionBank(bank, {
+      keyword: 'Hồ Chí Minh',
+      chapter: 'Chương Nhập môn',
+      difficulty: 'easy',
+    });
+    expect(filtered.length).toBeGreaterThan(0);
+    for (const q of filtered) {
+      expect(q.chapter).toBe('Chương Nhập môn');
+      expect(q.difficulty).toBe('easy');
+    }
+  });
+});
