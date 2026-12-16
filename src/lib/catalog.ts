@@ -84,16 +84,16 @@ const fetchCachedPublicCatalog = unstable_cache(
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
     );
     const { data, error } = await anon.rpc('get_subject_catalog');
-    if (error || !data || data.length === 0) {
+    if (error) {
       return { subjects: [getFallbackCatalogItem()], usingFallback: true };
     }
     return {
-      subjects: mapCatalogRows(data as Array<Record<string, unknown>>),
+      subjects: mapCatalogRows((data as Array<Record<string, unknown>>) ?? []),
       usingFallback: false,
     };
   },
-  ['public-subject-catalog-v1'],
-  { revalidate: 30, tags: ['subject-catalog'] }
+  ['public-subject-catalog-v2'],
+  { revalidate: 15, tags: ['subject-catalog'] }
 );
 
 export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promise<{
@@ -110,12 +110,12 @@ export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promis
   }
 
   const { data, error } = await supabase.rpc('get_subject_catalog');
-  if (error || !data || data.length === 0) {
+  if (error) {
     return { subjects: [getFallbackCatalogItem()], usingFallback: true };
   }
 
   return {
-    subjects: mapCatalogRows(data as Array<Record<string, unknown>>),
+    subjects: mapCatalogRows((data as Array<Record<string, unknown>>) ?? []),
     usingFallback: false,
   };
 }
