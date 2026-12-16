@@ -1,6 +1,7 @@
 'use client';
 
 import { useDeferredValue, useMemo, useState } from 'react';
+import { BookOpen, ExternalLink, FileText, Library, Search } from 'lucide-react';
 import { DIFF_LABELS, filterQuestionBank } from '@/lib/examEngine';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { MaterialItem, Question } from '@/types/quiz';
@@ -55,38 +56,47 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
   const letters = ['A', 'B', 'C', 'D'];
 
   return (
-    <div>
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 18 }}>
+    <div className="space-y-4">
+      <div className="flex flex-wrap gap-2.5">
         <button
           onClick={() => setSubTab('bank')}
           className={`btn ${subTab === 'bank' ? 'btn-primary' : 'btn-outline'}`}
         >
-          📚 Ngân hàng câu hỏi ({questions.length})
+          <Library className="w-4 h-4" />
+          <span>Ngân hàng câu hỏi ({questions.length})</span>
         </button>
         <button
           onClick={() => setSubTab('materials')}
           className={`btn ${subTab === 'materials' ? 'btn-primary' : 'btn-outline'}`}
         >
-          📄 Tài liệu ôn tập ({materials.length})
+          <FileText className="w-4 h-4" />
+          <span>Tài liệu ôn tập ({materials.length})</span>
         </button>
       </div>
 
       {subTab === 'bank' ? (
-        <div>
-          <div className="card" style={{ marginBottom: 20 }}>
-            <div className="card-title">📚 Tra cứu toàn bộ ngân hàng câu hỏi &amp; đáp án</div>
+        <div className="space-y-4">
+          <div className="card">
+            <div className="card-title">
+              <BookOpen className="w-4 h-4 text-red-600" />
+              <span>Tra cứu toàn bộ ngân hàng câu hỏi &amp; đáp án</span>
+            </div>
 
             <div className="bank-toolbar">
-              <input
-                type="text"
-                value={keyword}
-                onChange={(e) => {
-                  setKeyword(e.target.value);
-                  setVisibleLimit(PAGE_SIZE);
-                }}
-                placeholder="Nhập từ khóa câu hỏi hoặc đáp án để tìm nhanh..."
-                className="field-input"
-              />
+              <div className="relative flex-1 min-w-[220px]">
+                <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                <input
+                  type="text"
+                  value={keyword}
+                  onChange={(e) => {
+                    setKeyword(e.target.value);
+                    setVisibleLimit(PAGE_SIZE);
+                  }}
+                  placeholder="Nhập từ khóa câu hỏi hoặc đáp án để tìm nhanh..."
+                  className="field-input"
+                  style={{ paddingLeft: 34 }}
+                />
+              </div>
               <select
                 value={chapterFilter}
                 onChange={(e) => {
@@ -117,7 +127,7 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
               </select>
             </div>
 
-            <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
+            <div className="text-xs text-slate-500">
               Hiển thị {visibleItems.length} / {filtered.length} câu hỏi (Đáp án đúng được tô xanh)
             </div>
           </div>
@@ -127,23 +137,14 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
               const diff = DIFF_LABELS[q.difficulty];
               return (
                 <div key={q.id} className="bank-item">
-                  <div
-                    style={{
-                      display: 'flex',
-                      justifyContent: 'space-between',
-                      alignItems: 'center',
-                      gap: 8,
-                      flexWrap: 'wrap',
-                      marginBottom: 8,
-                    }}
-                  >
-                    <span style={{ fontWeight: 700, color: 'var(--primary)' }}>Câu #{i + 1}</span>
-                    <div style={{ display: 'flex', gap: 6 }}>
+                  <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+                    <span className="font-bold text-sm text-red-700">Câu #{i + 1}</span>
+                    <div className="flex gap-1.5">
                       <span className="badge badge-gray">{q.chapter}</span>
                       <span className={`badge ${DIFF_BADGE_MAP[q.difficulty]}`}>{diff.text}</span>
                     </div>
                   </div>
-                  <div style={{ fontWeight: 600, color: 'var(--text)' }}>{q.question}</div>
+                  <div className="font-semibold text-slate-900">{q.question}</div>
                   <div className="bank-opts">
                     {q.options.map((opt, idx) => (
                       <div key={idx} className={`bank-opt ${idx === q.correct ? 'is-ans' : ''}`}>
@@ -157,7 +158,7 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
           </div>
 
           {visibleLimit < filtered.length && (
-            <div style={{ textAlign: 'center', paddingTop: 8 }}>
+            <div className="text-center pt-2">
               <button
                 onClick={() => setVisibleLimit((v) => v + PAGE_SIZE)}
                 className="btn btn-outline"
@@ -171,33 +172,34 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {materials.length === 0 ? (
-            <div className="card md:col-span-2" style={{ textAlign: 'center', color: 'var(--text-muted)' }}>
+            <div className="card md:col-span-2 text-center text-slate-500 text-sm">
               Môn học này chưa có tài liệu đính kèm.
             </div>
           ) : (
             materials.map((m) => (
               <div
                 key={m.id}
-                className="card"
-                style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}
+                className="card flex items-start justify-between gap-4"
               >
-                <div>
-                  <div style={{ fontWeight: 700, color: 'var(--text)', marginBottom: 4 }}>
-                    📄 {m.title}
+                <div className="flex items-start gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                    <FileText className="w-5 h-5" />
                   </div>
-                  <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginBottom: 8 }}>
-                    {m.description || 'Tài liệu ôn tập môn học'}
-                  </p>
-                  <span className="badge badge-gray" style={{ textTransform: 'uppercase' }}>
-                    {m.file_type}
-                  </span>
+                  <div>
+                    <div className="font-bold text-slate-900 mb-1">{m.title}</div>
+                    <p className="text-xs sm:text-sm text-slate-500 mb-2">
+                      {m.description || 'Tài liệu ôn tập môn học'}
+                    </p>
+                    <span className="badge badge-gray uppercase">{m.file_type}</span>
+                  </div>
                 </div>
                 <button
                   onClick={() => openMaterial(m)}
-                  className="btn btn-primary"
+                  className="btn btn-primary shrink-0"
                   style={{ padding: '7px 12px', fontSize: '0.82rem' }}
                 >
-                  📥 Mở / Tải
+                  <span>Mở / Tải</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
                 </button>
               </div>
             ))

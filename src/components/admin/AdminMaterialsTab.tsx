@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Check, FileText, Link2, Trash2, Upload } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { MaterialItem, SubjectCatalogItem } from '@/types/quiz';
 
@@ -48,9 +49,9 @@ export function AdminMaterialsTab({ subjects, onRefreshCatalog }: Props) {
       setFileUrl(`storage://${storagePath}`);
       setFileType(ext);
       if (!title) setTitle(file.name);
-      setMsg('✅ Đã upload file lên Supabase Storage! Bấm "Lưu tài liệu" để hoàn tất.');
+      setMsg('Đã upload file lên Supabase Storage. Bấm "Lưu tài liệu" để hoàn tất.');
     } catch (err) {
-      setMsg(err instanceof Error ? err.message : '❌ Lỗi upload file.');
+      setMsg(err instanceof Error ? err.message : 'Lỗi upload file.');
     } finally {
       setUploading(false);
     }
@@ -68,13 +69,13 @@ export function AdminMaterialsTab({ subjects, onRefreshCatalog }: Props) {
       file_type: fileType,
     });
     if (error) {
-      setMsg(`❌ Lỗi: ${error.message}`);
+      setMsg(`Lỗi: ${error.message}`);
       return;
     }
     setTitle('');
     setDescription('');
     setFileUrl('');
-    setMsg('✅ Đã thêm tài liệu ôn tập!');
+    setMsg('Đã thêm tài liệu ôn tập thành công.');
     await Promise.all([loadMaterials(subjectId), onRefreshCatalog()]);
   }
 
@@ -91,7 +92,10 @@ export function AdminMaterialsTab({ subjects, onRefreshCatalog }: Props) {
   return (
     <div className="config-grid">
       <form onSubmit={handleSave} className="card">
-        <div className="card-title">📄 Thêm tài liệu thi cho môn học</div>
+        <div className="card-title">
+          <Link2 className="w-4 h-4 text-red-600" />
+          <span>Thêm tài liệu thi cho môn học</span>
+        </div>
 
         <div className="form-group">
           <label className="form-label">Môn học</label>
@@ -102,7 +106,7 @@ export function AdminMaterialsTab({ subjects, onRefreshCatalog }: Props) {
           >
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.icon} {s.title}
+                {s.title}
               </option>
             ))}
           </select>
@@ -121,17 +125,17 @@ export function AdminMaterialsTab({ subjects, onRefreshCatalog }: Props) {
 
         <div className="form-group">
           <label className="form-label">Upload file (.pdf, .docx, .pptx...) hoặc dán link</label>
-          <div style={{ display: 'flex', gap: 8 }}>
+          <div className="flex gap-2">
             <input
               required
               value={fileUrl}
               onChange={(e) => setFileUrl(e.target.value)}
               placeholder="https://... hoặc bấm Upload bên cạnh"
-              className="field-input"
-              style={{ flex: 1 }}
+              className="field-input flex-1"
             />
-            <label className="btn btn-outline" style={{ cursor: 'pointer' }}>
-              {uploading ? '⏳...' : '📤 Upload'}
+            <label className="btn btn-outline cursor-pointer shrink-0">
+              <Upload className="w-4 h-4" />
+              <span>{uploading ? 'Đang tải...' : 'Upload'}</span>
               <input type="file" onChange={handleFileUpload} className="hidden" />
             </label>
           </div>
@@ -146,34 +150,40 @@ export function AdminMaterialsTab({ subjects, onRefreshCatalog }: Props) {
           />
         </div>
 
-        {msg && (
-          <div className="notice-banner notice-banner-warn" style={{ marginBottom: 14 }}>
-            {msg}
-          </div>
-        )}
+        {msg && <div className="notice-banner notice-banner-warn mb-4">{msg}</div>}
 
-        <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-          ✅ Lưu tài liệu
+        <button type="submit" className="btn btn-primary w-full">
+          <Check className="w-4 h-4" />
+          <span>Lưu tài liệu</span>
         </button>
       </form>
 
       <div className="card">
-        <div className="card-title">📚 Tài liệu đã đăng ({materials.length})</div>
+        <div className="card-title">
+          <FileText className="w-4 h-4 text-red-600" />
+          <span>Tài liệu đã đăng ({materials.length})</span>
+        </div>
         <div className="chapter-list">
           {materials.map((m) => (
             <div key={m.id} className="chapter-item" style={{ cursor: 'default' }}>
-              <div>
-                <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>📄 {m.title}</div>
-                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                  {m.file_type.toUpperCase()} • {m.description || m.file_url}
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                  <FileText className="w-4 h-4" />
+                </div>
+                <div>
+                  <div className="font-bold text-sm text-slate-900">{m.title}</div>
+                  <div className="text-xs text-slate-500">
+                    {m.file_type.toUpperCase()} • {m.description || m.file_url}
+                  </div>
                 </div>
               </div>
               <button
                 onClick={() => handleDelete(m)}
-                className="btn btn-outline"
-                style={{ padding: '6px 10px', color: 'var(--danger)' }}
+                className="btn btn-outline text-red-600"
+                style={{ padding: '6px 10px' }}
+                title="Xóa tài liệu"
               >
-                🗑️
+                <Trash2 className="w-4 h-4" />
               </button>
             </div>
           ))}

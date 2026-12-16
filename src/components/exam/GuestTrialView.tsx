@@ -2,6 +2,17 @@
 
 import { useState } from 'react';
 import Link from 'next/link';
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Lock,
+  LogIn,
+  Play,
+  RotateCcw,
+  Zap,
+} from 'lucide-react';
 import { DIFF_LABELS } from '@/lib/examEngine';
 import type { SubjectCatalogItem, TrialGradeResult, TrialQuestion } from '@/types/quiz';
 
@@ -73,29 +84,33 @@ export function GuestTrialView({ subject }: Props) {
 
   if (result) {
     return (
-      <div className="result-banner" style={{ maxWidth: 760, margin: '0 auto' }}>
+      <div className="result-banner max-w-3xl mx-auto">
         <div className="score-circle">
           <div className="big">{result.score10}</div>
           <div className="sub">THANG ĐIỂM 10</div>
         </div>
 
         <div>
-          <h2 style={{ fontSize: '1.35rem', fontWeight: 800, marginBottom: 6 }}>
-            📝 Kết quả làm thử ({result.correctCount}/{result.total} câu)
+          <h2 className="text-xl font-extrabold text-slate-900 mb-1.5">
+            Kết quả làm thử ({result.correctCount}/{result.total} câu)
           </h2>
-          <p style={{ color: 'var(--text-muted)', marginBottom: 14 }}>
+          <p className="text-sm text-slate-600 mb-3.5">
             Bạn trả lời đúng <strong>{result.correctCount}/{result.total}</strong> câu ({result.percent}%).
           </p>
 
-          <div className="notice-banner notice-banner-warn" style={{ marginBottom: 16 }}>
-            <span>
-              🔒 <strong>Chế độ Khách chỉ hiển thị điểm tổng:</strong> Để xem chi tiết đáp án đúng/sai từng câu, thi 50 câu/60 phút, tra cứu ngân hàng câu hỏi và tải tài liệu, vui lòng đăng nhập tài khoản miễn phí.
+          <div className="notice-banner notice-banner-warn mb-4">
+            <span className="inline-flex items-start gap-2">
+              <Lock className="w-4 h-4 mt-0.5 shrink-0" />
+              <span>
+                <strong>Chế độ Khách chỉ hiển thị điểm tổng:</strong> Để xem chi tiết đáp án đúng/sai từng câu, thi 50 câu/60 phút, tra cứu ngân hàng câu hỏi và tải tài liệu, vui lòng đăng nhập tài khoản miễn phí.
+              </span>
             </span>
           </div>
 
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="flex flex-wrap gap-2.5">
             <Link href={`/auth?next=/subjects/${subject.slug}`} className="btn btn-primary">
-              🔐 Đăng nhập / Đăng ký để xem đáp án
+              <LogIn className="w-4 h-4" />
+              <span>Đăng nhập / Đăng ký để xem đáp án</span>
             </Link>
             <button
               onClick={() => {
@@ -104,7 +119,8 @@ export function GuestTrialView({ subject }: Props) {
               }}
               className="btn btn-outline"
             >
-              🔄 Làm thử lượt khác
+              <RotateCcw className="w-4 h-4" />
+              <span>Làm thử lượt khác</span>
             </button>
           </div>
         </div>
@@ -114,60 +130,87 @@ export function GuestTrialView({ subject }: Props) {
 
   if (questions.length === 0) {
     return (
-      <div className="config-grid">
-        <div className="card">
-          <div className="card-title">⚡ Làm thử nhanh (Chế độ Khách)</div>
-          <p style={{ fontSize: '0.92rem', color: 'var(--text-muted)', marginBottom: 18 }}>
-            Chọn từ <strong>5 đến 10 câu</strong> ngẫu nhiên của môn <strong>{subject.title}</strong> để trải nghiệm giao diện phòng thi. Sau khi nộp bài, hệ thống chỉ hiển thị tổng điểm (không hiển thị đáp án chi tiết).
-          </p>
-
-          {error && (
-            <div className="notice-banner notice-banner-primary" style={{ marginBottom: 16 }}>
-              ❌ {error}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+              <Zap className="w-5 h-5 fill-current" />
             </div>
-          )}
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">Làm thử nhanh (Chế độ Khách)</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Chọn từ <strong>5 đến 10 câu</strong> ngẫu nhiên của môn <strong>{subject.title}</strong> để trải nghiệm giao diện phòng thi. Sau khi nộp bài, hệ thống chỉ hiển thị tổng điểm.
+              </p>
+            </div>
 
-          <div className="form-group">
-            <label className="form-label" htmlFor="selTrialCount">
-              Số lượng câu làm thử (5–10)
-            </label>
-            <select
-              id="selTrialCount"
-              value={trialCount}
-              onChange={(e) => setTrialCount(Number(e.target.value))}
-              className="field-input"
-            >
-              <option value={5}>5 câu hỏi</option>
-              <option value={7}>7 câu hỏi</option>
-              <option value={10}>10 câu hỏi</option>
-            </select>
+            {error && (
+              <div className="notice-banner notice-banner-primary">
+                <span className="inline-flex items-center gap-2 text-sm">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{error}</span>
+                </span>
+              </div>
+            )}
+
+            <div>
+              <label className="form-label" htmlFor="selTrialCount">
+                Số lượng câu làm thử (5–10)
+              </label>
+              <select
+                id="selTrialCount"
+                value={trialCount}
+                onChange={(e) => setTrialCount(Number(e.target.value))}
+                className="field-input"
+              >
+                <option value={5}>5 câu hỏi</option>
+                <option value={7}>7 câu hỏi</option>
+                <option value={10}>10 câu hỏi</option>
+              </select>
+            </div>
           </div>
 
           <button
             onClick={startTrial}
             disabled={loading || subject.question_count === 0}
-            className="btn btn-primary btn-lg"
-            style={{ width: '100%' }}
+            className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
-            {loading ? '⏳ Đang tạo đề làm thử...' : `🚀 Bắt đầu làm thử ${trialCount} câu`}
+            <Play className="w-4 h-4 fill-current" />
+            <span>{loading ? 'Đang tạo đề làm thử...' : `Bắt đầu làm thử ${trialCount} câu`}</span>
           </button>
         </div>
 
-        <div className="card" style={{ background: 'var(--primary-light)', borderColor: 'var(--primary-border)' }}>
-          <div className="card-title" style={{ color: 'var(--primary-dark)' }}>
-            🔐 Mở khóa toàn bộ môn học
+        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 shadow-sm p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+              <Lock className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-lg font-extrabold text-rose-950">Mở khóa toàn bộ môn học</h3>
+              <p className="text-sm text-rose-900 mt-1">
+                Đăng ký tài khoản miễn phí để sử dụng đầy đủ 3 chế độ luyện đề &amp; tra cứu:
+              </p>
+            </div>
+            <ul className="space-y-2 text-sm text-rose-950">
+              {[
+                `Thi thử full ${subject.question_count} câu hỏi phân tầng Dễ → Khó`,
+                'Xem chi tiết đáp án đúng/sai & làm lại các câu sai',
+                'Tra cứu toàn bộ ngân hàng câu hỏi & tài liệu ôn tập',
+                'Lưu lịch sử & biểu đồ phân tích theo chương',
+              ].map((line) => (
+                <li key={line} className="flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
           </div>
-          <p style={{ fontSize: '0.9rem', color: '#7f1d1d', marginBottom: 14 }}>
-            Đăng ký tài khoản miễn phí để mở khóa đầy đủ tính năng:
-          </p>
-          <ul style={{ fontSize: '0.88rem', color: '#7f1d1d', paddingLeft: 18, marginBottom: 20, lineHeight: 1.8 }}>
-            <li>Thi thử full {subject.question_count} câu hỏi phân tầng Dễ → Khó</li>
-            <li>Xem chi tiết đáp án đúng/sai &amp; làm lại các câu sai</li>
-            <li>Tra cứu toàn bộ ngân hàng câu hỏi &amp; tài liệu ôn tập</li>
-            <li>Lưu lịch sử &amp; biểu đồ phân tích theo chương</li>
-          </ul>
-          <Link href={`/auth?next=/subjects/${subject.slug}`} className="btn btn-primary" style={{ width: '100%' }}>
-            🔐 Đăng nhập / Đăng ký ngay
+
+          <Link
+            href={`/auth?next=/subjects/${subject.slug}`}
+            className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
+          >
+            <LogIn className="w-4 h-4" />
+            <span>Đăng nhập / Đăng ký ngay</span>
           </Link>
         </div>
       </div>
@@ -221,29 +264,23 @@ export function GuestTrialView({ subject }: Props) {
               onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
               className="btn btn-outline"
             >
-              ← Câu trước
+              <ChevronLeft className="w-4 h-4" />
+              <span>Câu trước</span>
             </button>
             <button
               disabled={currentIdx === questions.length - 1}
               onClick={() => setCurrentIdx((i) => Math.min(questions.length - 1, i + 1))}
               className="btn btn-primary"
             >
-              Câu tiếp theo →
+              <span>Câu tiếp theo</span>
+              <ChevronRight className="w-4 h-4" />
             </button>
           </div>
         </div>
       </div>
 
       <aside className="sidebar-card">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            marginBottom: 10,
-          }}
-        >
+        <div className="flex justify-between text-xs font-semibold text-slate-700 mb-2.5">
           <span>Tiến độ làm thử</span>
           <span>
             {answeredCount} / {questions.length} câu
@@ -276,10 +313,11 @@ export function GuestTrialView({ subject }: Props) {
         <button
           onClick={submitTrial}
           disabled={loading}
-          className="btn btn-success"
-          style={{ width: '100%', padding: 11 }}
+          className="btn btn-success w-full"
+          style={{ padding: 11 }}
         >
-          {loading ? '⏳ Đang chấm điểm...' : '✅ Nộp bài & Xem điểm'}
+          <CheckCircle2 className="w-4 h-4" />
+          <span>{loading ? 'Đang chấm điểm...' : 'Nộp bài & Xem điểm'}</span>
         </button>
       </aside>
     </div>

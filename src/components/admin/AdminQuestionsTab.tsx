@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { CheckCircle2, Eye, HelpCircle, Plus, Trash2, Upload } from 'lucide-react';
 import { parseDocxBuffer, type ParsedDocxQuestion } from '@/lib/docxParser';
 import { createClient } from '@/lib/supabase/client';
 import type { Difficulty, Question, SubjectCatalogItem } from '@/types/quiz';
@@ -61,12 +62,12 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
       difficulty,
     });
     if (error) {
-      setStatusMsg(`❌ Lỗi: ${error.message}`);
+      setStatusMsg(`Lỗi: ${error.message}`);
       return;
     }
     setQuestionText('');
     setOpts(['', '', '', '']);
-    setStatusMsg('✅ Đã thêm câu hỏi mới!');
+    setStatusMsg('Đã thêm câu hỏi mới thành công.');
     await Promise.all([loadQuestions(subjectId), onRefreshCatalog()]);
   }
 
@@ -78,9 +79,9 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
       const buf = await file.arrayBuffer();
       const parsed = await parseDocxBuffer(buf, chapter || 'Import từ DOCX');
       setDocxPreview(parsed);
-      setStatusMsg(`📄 Đã đọc được ${parsed.length} câu hỏi từ "${file.name}". Kiểm tra trước khi lưu.`);
+      setStatusMsg(`Đã đọc được ${parsed.length} câu hỏi từ "${file.name}". Kiểm tra trước khi lưu.`);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : '❌ Không đọc được file DOCX.');
+      setStatusMsg(err instanceof Error ? err.message : 'Không đọc được file DOCX.');
     }
   }
 
@@ -100,10 +101,10 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
     const { error } = await supabase.from('questions').insert(rows);
     setLoading(false);
     if (error) {
-      setStatusMsg(`❌ Lỗi import: ${error.message}`);
+      setStatusMsg(`Lỗi import: ${error.message}`);
       return;
     }
-    setStatusMsg(`✅ Đã import thành công ${rows.length} câu hỏi!`);
+    setStatusMsg(`Đã import thành công ${rows.length} câu hỏi.`);
     setDocxPreview([]);
     await Promise.all([loadQuestions(subjectId), onRefreshCatalog()]);
   }
@@ -115,18 +116,9 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
-      <div
-        className="card"
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          flexWrap: 'wrap',
-          gap: 14,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+    <div className="space-y-5">
+      <div className="card flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
           <label className="form-label" style={{ marginBottom: 0 }}>
             Chọn môn học:
           </label>
@@ -138,14 +130,15 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
           >
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
-                {s.icon} {s.title} ({s.question_count} câu)
+                {s.title} ({s.question_count} câu)
               </option>
             ))}
           </select>
         </div>
 
-        <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
-          📤 Import đề từ .DOCX (tô đỏ/in đậm)
+        <label className="btn btn-primary cursor-pointer">
+          <Upload className="w-4 h-4" />
+          <span>Import đề từ .DOCX (tô đỏ/in đậm)</span>
           <input type="file" accept=".docx" onChange={handleDocxUpload} className="hidden" />
         </label>
       </div>
@@ -153,23 +146,16 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
       {statusMsg && <div className="notice-banner notice-banner-warn">{statusMsg}</div>}
 
       {docxPreview.length > 0 && (
-        <div className="card" style={{ borderColor: 'var(--accent)', background: 'var(--accent-light)' }}>
-          <div
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              flexWrap: 'wrap',
-              gap: 12,
-              marginBottom: 14,
-            }}
-          >
+        <div className="card border-amber-400 bg-amber-50/60">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div className="card-title" style={{ marginBottom: 0 }}>
-              🔍 Xem trước câu hỏi từ DOCX ({docxPreview.length} câu)
+              <Eye className="w-4 h-4 text-amber-700" />
+              <span>Xem trước câu hỏi từ DOCX ({docxPreview.length} câu)</span>
             </div>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="flex gap-2">
               <button onClick={commitDocxImport} disabled={loading} className="btn btn-success">
-                ✅ Lưu tất cả vào môn này
+                <CheckCircle2 className="w-4 h-4" />
+                <span>Lưu tất cả vào môn này</span>
               </button>
               <button onClick={() => setDocxPreview([])} className="btn btn-outline">
                 Hủy
@@ -177,10 +163,10 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
             </div>
           </div>
 
-          <div style={{ maxHeight: 280, overflowY: 'auto' }}>
+          <div className="max-h-72 overflow-y-auto space-y-2">
             {docxPreview.slice(0, 30).map((item, idx) => (
               <div key={idx} className="bank-item">
-                <div style={{ fontWeight: 700, fontSize: '0.85rem', marginBottom: 6 }}>
+                <div className="font-bold text-xs text-slate-900 mb-1.5">
                   #{idx + 1} [{item.chapter}] ({item.confidence}): {item.question}
                 </div>
                 <div className="bank-opts">
@@ -198,7 +184,10 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
 
       <div className="config-grid">
         <form onSubmit={handleAddQuestion} className="card">
-          <div className="card-title">➕ Thêm câu hỏi lẻ</div>
+          <div className="card-title">
+            <Plus className="w-4 h-4 text-red-600" />
+            <span>Thêm câu hỏi lẻ</span>
+          </div>
           <div className="form-row">
             <div className="form-group">
               <label className="form-label">Chương / Chuyên đề</label>
@@ -236,15 +225,15 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
 
           <div className="form-group">
             <label className="form-label">Các đáp án (tích chọn đáp án đúng)</label>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div className="space-y-2">
               {['A', 'B', 'C', 'D'].map((letter, idx) => (
-                <div key={letter} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                <div key={letter} className="flex items-center gap-2">
                   <input
                     type="radio"
                     name="correctOpt"
                     checked={correct === idx}
                     onChange={() => setCorrect(idx)}
-                    style={{ accentColor: 'var(--success)' }}
+                    className="accent-emerald-700"
                   />
                   <input
                     required
@@ -262,41 +251,47 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
             </div>
           </div>
 
-          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
-            ➕ Thêm câu hỏi
+          <button type="submit" className="btn btn-primary w-full">
+            <Plus className="w-4 h-4" />
+            <span>Thêm câu hỏi</span>
           </button>
         </form>
 
         <div className="card">
           <div className="card-title">
-            📚 Câu hỏi gần đây ({questions.length}
-            {questions.length === 100 ? '+' : ''})
+            <HelpCircle className="w-4 h-4 text-red-600" />
+            <span>
+              Câu hỏi gần đây ({questions.length}
+              {questions.length === 100 ? '+' : ''})
+            </span>
           </div>
           {loading ? (
-            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Đang tải...</p>
+            <p className="text-sm text-slate-500">Đang tải...</p>
           ) : (
-            <div style={{ maxHeight: 500, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div className="max-h-[500px] overflow-y-auto space-y-2.5 pr-1">
               {questions.map((q) => (
                 <div
                   key={q.id}
-                  className="bank-item"
-                  style={{ marginBottom: 0, display: 'flex', justifyContent: 'space-between', gap: 12 }}
+                  className="bank-item flex items-start justify-between gap-3"
+                  style={{ marginBottom: 0 }}
                 >
                   <div>
-                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 4 }}>
+                    <div className="text-xs text-slate-500 mb-1">
                       {q.chapter} • {q.difficulty}
                     </div>
-                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{q.question}</div>
-                    <div style={{ fontSize: '0.82rem', color: 'var(--success)', marginTop: 4, fontWeight: 600 }}>
-                      ✅ {q.options[q.correct]}
+                    <div className="font-semibold text-sm text-slate-900">{q.question}</div>
+                    <div className="text-xs text-emerald-700 mt-1 font-semibold inline-flex items-center gap-1">
+                      <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                      <span>{q.options[q.correct]}</span>
                     </div>
                   </div>
                   <button
                     onClick={() => deleteQuestion(q.id)}
-                    className="btn btn-outline"
-                    style={{ padding: '6px 10px', color: 'var(--danger)', height: 'fit-content' }}
+                    className="btn btn-outline text-red-600 shrink-0"
+                    style={{ padding: '6px 10px' }}
+                    title="Xóa câu hỏi"
                   >
-                    🗑️
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
               ))}

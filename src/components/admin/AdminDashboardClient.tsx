@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { BookOpen, FileText, HelpCircle, ShieldCheck, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile, SubjectCatalogItem } from '@/types/quiz';
 import { AdminMaterialsTab } from './AdminMaterialsTab';
@@ -29,54 +30,43 @@ export function AdminDashboardClient({ initialSubjects, profile }: Props) {
   }
 
   return (
-    <div>
-      <div className="hero-card">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 12,
-          }}
-        >
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
           <div>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>
-              ⚙️ Bảng điều khiển Quản trị viên
-            </h2>
-            <p style={{ color: 'var(--text-muted)', marginTop: 4 }}>
+            <h2 className="text-xl font-extrabold text-slate-900">Bảng điều khiển Quản trị viên</h2>
+            <p className="text-sm text-slate-500">
               Quản lý môn thi, ngân hàng câu hỏi (import DOCX tô đỏ/in đậm), tài liệu ôn tập và phân quyền tài khoản.
             </p>
           </div>
-          <span
-            className="badge"
-            style={{
-              background: 'var(--primary-light)',
-              color: 'var(--primary-dark)',
-              border: '1px solid var(--primary-border)',
-              padding: '6px 12px',
-            }}
-          >
-            👤 Admin: {profile.email}
-          </span>
         </div>
+        <span className="px-3 py-1.5 rounded-full text-xs font-bold bg-rose-50 text-red-700 border border-rose-200">
+          Admin: {profile.email}
+        </span>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 20 }}>
+      <div className="flex flex-wrap gap-2.5">
         {[
-          { id: 'subjects' as const, label: '📚 Môn thi' },
-          { id: 'questions' as const, label: '❓ Câu hỏi & Import DOCX' },
-          { id: 'materials' as const, label: '📄 Tài liệu thi' },
-          { id: 'users' as const, label: '👥 Tài khoản & Phân quyền' },
-        ].map((item) => (
-          <button
-            key={item.id}
-            onClick={() => setTab(item.id)}
-            className={`btn ${tab === item.id ? 'btn-primary' : 'btn-outline'}`}
-          >
-            {item.label}
-          </button>
-        ))}
+          { id: 'subjects' as const, label: 'Môn thi', icon: BookOpen },
+          { id: 'questions' as const, label: 'Câu hỏi & Import DOCX', icon: HelpCircle },
+          { id: 'materials' as const, label: 'Tài liệu thi', icon: FileText },
+          { id: 'users' as const, label: 'Tài khoản & Phân quyền', icon: Users },
+        ].map((item) => {
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.id}
+              onClick={() => setTab(item.id)}
+              className={`btn ${tab === item.id ? 'btn-primary' : 'btn-outline'}`}
+            >
+              <Icon className="w-4 h-4" />
+              <span>{item.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {tab === 'subjects' && <AdminSubjectsTab subjects={subjects} onRefresh={refreshCatalog} />}

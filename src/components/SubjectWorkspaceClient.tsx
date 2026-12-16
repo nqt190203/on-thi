@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { ArrowLeft, BookOpen, GraduationCap, Library } from 'lucide-react';
 import { buildExamQuestions, gradeExam, shuffleArray } from '@/lib/examEngine';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type {
@@ -189,39 +190,14 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
   }
 
   const headerBar = (
-    <div
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        flexWrap: 'wrap',
-        gap: 12,
-        marginBottom: 20,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div
-          style={{
-            width: 42,
-            height: 42,
-            borderRadius: 10,
-            background: 'var(--primary-light)',
-            border: '1px solid var(--primary-border)',
-            color: 'var(--primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 20,
-            fontWeight: 800,
-          }}
-        >
-          {subject.icon}
+    <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+      <div className="flex items-center gap-3">
+        <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+          <GraduationCap className="w-5 h-5" />
         </div>
         <div>
-          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text)' }}>
-            {subject.title}
-          </h2>
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+          <h2 className="text-xl font-extrabold text-slate-900">{subject.title}</h2>
+          <p className="text-xs sm:text-sm text-slate-500">
             {profile
               ? `${questions.length} câu hỏi • ${materials.length} tài liệu ôn tập`
               : `${subject.question_count} câu hỏi • Chế độ Làm thử dành cho Khách`}
@@ -229,25 +205,28 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+      <div className="flex flex-wrap items-center gap-2">
         {profile && (
           <>
             <button
               onClick={() => setTab('exam')}
               className={`btn ${tab === 'exam' ? 'btn-primary' : 'btn-outline'}`}
             >
-              📝 Phòng thi
+              <BookOpen className="w-4 h-4" />
+              <span>Phòng thi</span>
             </button>
             <button
               onClick={() => setTab('bank')}
               className={`btn ${tab === 'bank' ? 'btn-primary' : 'btn-outline'}`}
             >
-              📚 Tra cứu ngân hàng đề ({questions.length})
+              <Library className="w-4 h-4" />
+              <span>Tra cứu ngân hàng đề ({questions.length})</span>
             </button>
           </>
         )}
         <Link href="/" className="btn btn-outline">
-          ← Môn khác
+          <ArrowLeft className="w-4 h-4" />
+          <span>Môn khác</span>
         </Link>
       </div>
     </div>

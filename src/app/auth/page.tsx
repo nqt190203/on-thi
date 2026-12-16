@@ -3,6 +3,14 @@
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
+import {
+  AlertCircle,
+  ArrowLeft,
+  CheckCircle2,
+  GraduationCap,
+  LogIn,
+  UserPlus,
+} from 'lucide-react';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 
 function AuthFormInner() {
@@ -54,7 +62,7 @@ function AuthFormInner() {
           router.refresh();
         } else {
           setMessage(
-            '✅ Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản rồi đăng nhập.'
+            'Đăng ký thành công! Vui lòng kiểm tra email để xác nhận tài khoản rồi đăng nhập.'
           );
           setTab('login');
         }
@@ -67,45 +75,32 @@ function AuthFormInner() {
   }
 
   return (
-    <div className="card" style={{ maxWidth: 460, margin: '24px auto', padding: 28 }}>
-      <div style={{ textAlign: 'center', marginBottom: 20 }}>
-        <div
-          style={{
-            width: 48,
-            height: 48,
-            margin: '0 auto 12px',
-            borderRadius: 12,
-            background: 'var(--primary-light)',
-            border: '1px solid var(--primary-border)',
-            color: 'var(--primary)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 22,
-            fontWeight: 800,
-          }}
-        >
-          ★
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-7 max-w-md mx-auto mt-6">
+      <div className="text-center mb-5">
+        <div className="w-12 h-12 mx-auto mb-3 rounded-xl bg-rose-100 text-red-700 flex items-center justify-center">
+          <GraduationCap className="w-6 h-6" />
         </div>
-        <h2 style={{ fontSize: '1.3rem', fontWeight: 800, color: 'var(--text)' }}>
+        <h2 className="text-xl font-extrabold text-slate-900">
           {tab === 'login' ? 'Đăng nhập tài khoản' : 'Tạo tài khoản học viên'}
         </h2>
-        <p style={{ fontSize: '0.88rem', color: 'var(--text-muted)', marginTop: 4 }}>
+        <p className="text-sm text-slate-500 mt-1">
           Mở khóa toàn bộ ngân hàng câu hỏi, xem đáp án chi tiết, tài liệu ôn tập và lưu điểm thi.
         </p>
       </div>
 
-      <div className="mode-cards" style={{ gridTemplateColumns: '1fr 1fr', marginBottom: 20 }}>
+      <div className="grid grid-cols-2 gap-2.5 mb-5">
         <button
           type="button"
           onClick={() => {
             setTab('login');
             setError('');
           }}
-          className={`mode-option ${tab === 'login' ? 'active' : ''}`}
-          style={{ textAlign: 'center', padding: '10px 12px' }}
+          className={`mode-option flex items-center justify-center gap-2 py-2.5 ${
+            tab === 'login' ? 'active' : ''
+          }`}
         >
-          <h4 style={{ marginBottom: 0 }}>🔐 Đăng nhập</h4>
+          <LogIn className="w-4 h-4" />
+          <h4 style={{ marginBottom: 0 }}>Đăng nhập</h4>
         </button>
         <button
           type="button"
@@ -113,30 +108,37 @@ function AuthFormInner() {
             setTab('register');
             setError('');
           }}
-          className={`mode-option ${tab === 'register' ? 'active' : ''}`}
-          style={{ textAlign: 'center', padding: '10px 12px' }}
+          className={`mode-option flex items-center justify-center gap-2 py-2.5 ${
+            tab === 'register' ? 'active' : ''
+          }`}
         >
-          <h4 style={{ marginBottom: 0 }}>📝 Đăng ký mới</h4>
+          <UserPlus className="w-4 h-4" />
+          <h4 style={{ marginBottom: 0 }}>Đăng ký mới</h4>
         </button>
       </div>
 
       {error && (
-        <div className="notice-banner notice-banner-primary" style={{ marginBottom: 16 }}>
-          ❌ {error}
+        <div className="notice-banner notice-banner-primary mb-4">
+          <span className="inline-flex items-center gap-2 text-sm">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{error}</span>
+          </span>
         </div>
       )}
 
       {message && (
         <div
-          className="notice-banner"
+          className="notice-banner mb-4"
           style={{
-            marginBottom: 16,
             background: 'var(--success-bg)',
             border: '1px solid var(--success-border)',
             color: '#14532d',
           }}
         >
-          {message}
+          <span className="inline-flex items-center gap-2 text-sm">
+            <CheckCircle2 className="w-4 h-4 shrink-0" />
+            <span>{message}</span>
+          </span>
         </div>
       )}
 
@@ -189,28 +191,26 @@ function AuthFormInner() {
           />
         </div>
 
-        <button type="submit" disabled={loading} className="btn btn-primary btn-lg" style={{ width: '100%' }}>
-          {loading
-            ? '⏳ Đang xử lý...'
-            : tab === 'login'
-              ? '🔐 Đăng nhập ngay'
-              : '✅ Tạo tài khoản miễn phí'}
+        <button
+          type="submit"
+          disabled={loading}
+          className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+        >
+          {tab === 'login' ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
+          <span>
+            {loading
+              ? 'Đang xử lý...'
+              : tab === 'login'
+                ? 'Đăng nhập ngay'
+                : 'Tạo tài khoản miễn phí'}
+          </span>
         </button>
       </form>
 
-      <div
-        style={{
-          marginTop: 18,
-          paddingTop: 14,
-          borderTop: '1px solid var(--border)',
-          textAlign: 'center',
-          fontSize: '0.84rem',
-          color: 'var(--text-muted)',
-        }}
-      >
-        Hoặc quay lại{' '}
-        <Link href="/" style={{ color: 'var(--primary)', fontWeight: 700 }}>
-          🏠 Trang chủ làm thử 5–10 câu
+      <div className="mt-5 pt-4 border-t border-slate-200 text-center text-xs text-slate-500">
+        <Link href="/" className="inline-flex items-center gap-1.5 text-red-700 font-bold hover:underline">
+          <ArrowLeft className="w-3.5 h-3.5" />
+          <span>Quay lại Trang chủ làm thử 5–10 câu</span>
         </Link>
       </div>
     </div>
@@ -219,7 +219,7 @@ function AuthFormInner() {
 
 export default function AuthPage() {
   return (
-    <Suspense fallback={<div className="card" style={{ textAlign: 'center' }}>Đang tải...</div>}>
+    <Suspense fallback={<div className="card text-center text-slate-500">Đang tải...</div>}>
       <AuthFormInner />
     </Suspense>
   );

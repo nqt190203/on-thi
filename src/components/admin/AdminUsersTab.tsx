@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
+import { Lock, Search, Shield, Unlock, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile, UserRole } from '@/types/quiz';
 
@@ -57,34 +58,29 @@ export function AdminUsersTab({ currentAdminId }: Props) {
 
   return (
     <div className="card">
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: 12,
-          marginBottom: 16,
-        }}
-      >
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
         <div className="card-title" style={{ marginBottom: 0 }}>
-          👥 Quản lý tài khoản ({users.length})
+          <Users className="w-4 h-4 text-red-600" />
+          <span>Quản lý tài khoản ({users.length})</span>
         </div>
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="🔍 Tìm theo email hoặc tên..."
-          className="field-input"
-          style={{ maxWidth: 300 }}
-        />
+        <div className="relative w-full sm:w-72">
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm theo email hoặc tên..."
+            className="field-input"
+            style={{ paddingLeft: 34 }}
+          />
+        </div>
       </div>
 
       {loading ? (
-        <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Đang tải danh sách tài khoản...</p>
+        <p className="text-sm text-slate-500">Đang tải danh sách tài khoản...</p>
       ) : (
-        <div style={{ overflowX: 'auto' }}>
+        <div className="overflow-x-auto">
           <table className="w-full text-sm text-left">
-            <thead style={{ background: 'var(--bg)', borderBottom: '1px solid var(--border)', color: 'var(--text-muted)' }}>
+            <thead className="bg-slate-50 border-b border-slate-200 text-slate-600">
               <tr>
                 <th className="px-4 py-3 font-semibold">Họ tên</th>
                 <th className="px-4 py-3 font-semibold">Email</th>
@@ -96,11 +92,11 @@ export function AdminUsersTab({ currentAdminId }: Props) {
             <tbody className="divide-y divide-slate-100">
               {filtered.map((u) => (
                 <tr key={u.id}>
-                  <td className="px-4 py-3 font-semibold">{u.full_name || '—'}</td>
-                  <td className="px-4 py-3" style={{ color: 'var(--text-muted)' }}>{u.email}</td>
+                  <td className="px-4 py-3 font-semibold text-slate-900">{u.full_name || '—'}</td>
+                  <td className="px-4 py-3 text-slate-600">{u.email}</td>
                   <td className="px-4 py-3">
                     <span className={`badge ${u.role === 'admin' ? 'badge-medium' : 'badge-gray'}`}>
-                      {u.role === 'admin' ? '⚙️ Admin' : '👤 Học viên'}
+                      {u.role === 'admin' ? 'Admin' : 'Học viên'}
                     </span>
                   </td>
                   <td className="px-4 py-3">
@@ -108,23 +104,31 @@ export function AdminUsersTab({ currentAdminId }: Props) {
                       {u.is_active ? 'Hoạt động' : 'Đã khóa'}
                     </span>
                   </td>
-                  <td className="px-4 py-3 text-right" style={{ display: 'flex', justifyContent: 'flex-end', gap: 6 }}>
-                    <button
-                      onClick={() => toggleRole(u)}
-                      disabled={u.id === currentAdminId}
-                      className="btn btn-outline"
-                      style={{ padding: '5px 10px', fontSize: '0.78rem' }}
-                    >
-                      {u.role === 'admin' ? '⬇️ Hạ User' : '⬆️ Cấp Admin'}
-                    </button>
-                    <button
-                      onClick={() => toggleActive(u)}
-                      disabled={u.id === currentAdminId}
-                      className="btn btn-outline"
-                      style={{ padding: '5px 10px', fontSize: '0.78rem' }}
-                    >
-                      {u.is_active ? '🔒 Khóa' : '🔓 Mở'}
-                    </button>
+                  <td className="px-4 py-3 text-right">
+                    <div className="inline-flex gap-2">
+                      <button
+                        onClick={() => toggleRole(u)}
+                        disabled={u.id === currentAdminId}
+                        className="btn btn-outline"
+                        style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                      >
+                        <Shield className="w-3.5 h-3.5" />
+                        <span>{u.role === 'admin' ? 'Hạ User' : 'Cấp Admin'}</span>
+                      </button>
+                      <button
+                        onClick={() => toggleActive(u)}
+                        disabled={u.id === currentAdminId}
+                        className="btn btn-outline"
+                        style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                      >
+                        {u.is_active ? (
+                          <Lock className="w-3.5 h-3.5 text-red-600" />
+                        ) : (
+                          <Unlock className="w-3.5 h-3.5 text-emerald-700" />
+                        )}
+                        <span>{u.is_active ? 'Khóa' : 'Mở khóa'}</span>
+                      </button>
+                    </div>
                   </td>
                 </tr>
               ))}

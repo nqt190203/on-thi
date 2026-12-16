@@ -1,6 +1,15 @@
 'use client';
 
 import { useEffect } from 'react';
+import {
+  AlertTriangle,
+  BarChart3,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Flag,
+  XCircle,
+} from 'lucide-react';
 import { DIFF_LABELS } from '@/lib/examEngine';
 import type { ExamQuestion } from '@/types/quiz';
 
@@ -85,7 +94,8 @@ export function ExamRunner({
                 className={`btn btn-outline flag-btn ${flaggedSet.has(currentIdx) ? 'active' : ''}`}
                 style={{ padding: '4px 10px', fontSize: '0.8rem' }}
               >
-                {flaggedSet.has(currentIdx) ? '🚩 Đã đánh dấu' : '🚩 Đánh dấu'}
+                <Flag className="w-3.5 h-3.5" />
+                <span>{flaggedSet.has(currentIdx) ? 'Đã đánh dấu' : 'Đánh dấu'}</span>
               </button>
             </div>
           </div>
@@ -114,11 +124,8 @@ export function ExamRunner({
 
           {showAnswerNow && (
             <div
+              className="mt-4 rounded-xl px-4 py-3 text-sm flex items-center gap-2"
               style={{
-                marginTop: 16,
-                padding: '12px 16px',
-                borderRadius: 10,
-                fontSize: '0.9rem',
                 background:
                   userChoice === q.displayCorrect
                     ? 'var(--success-bg)'
@@ -141,16 +148,25 @@ export function ExamRunner({
             >
               {userChoice === q.displayCorrect ? (
                 <>
-                  ✅ <strong>Chính xác!</strong> Đáp án đúng là <strong>{letters[q.displayCorrect]}</strong>.
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>Chính xác!</strong> Đáp án đúng là <strong>{letters[q.displayCorrect]}</strong>.
+                  </span>
                 </>
               ) : userChoice === null ? (
                 <>
-                  ⚠️ <strong>Chưa chọn đáp án.</strong> Đáp án đúng là <strong>{letters[q.displayCorrect]}</strong>.
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>Chưa chọn đáp án.</strong> Đáp án đúng là <strong>{letters[q.displayCorrect]}</strong>.
+                  </span>
                 </>
               ) : (
                 <>
-                  ❌ <strong>Chưa chính xác.</strong> Bạn chọn <strong>{letters[userChoice]}</strong> — Đáp án đúng là{' '}
-                  <strong>{letters[q.displayCorrect]}</strong>.
+                  <XCircle className="w-4 h-4 shrink-0" />
+                  <span>
+                    <strong>Chưa chính xác.</strong> Bạn chọn <strong>{letters[userChoice]}</strong> — Đáp án đúng là{' '}
+                    <strong>{letters[q.displayCorrect]}</strong>.
+                  </span>
                 </>
               )}
             </div>
@@ -162,9 +178,10 @@ export function ExamRunner({
               onClick={() => setCurrentIdx(currentIdx - 1)}
               className="btn btn-outline"
             >
-              ← Câu trước
+              <ChevronLeft className="w-4 h-4" />
+              <span>Câu trước</span>
             </button>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div className="flex gap-2">
               <button
                 disabled={isSubmitted || userChoice === null}
                 onClick={onClearChoice}
@@ -177,7 +194,8 @@ export function ExamRunner({
                 onClick={() => setCurrentIdx(currentIdx + 1)}
                 className="btn btn-primary"
               >
-                Câu tiếp theo →
+                <span>Câu tiếp theo</span>
+                <ChevronRight className="w-4 h-4" />
               </button>
             </div>
           </div>
@@ -192,15 +210,7 @@ export function ExamRunner({
           </div>
         </div>
 
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            fontSize: '0.85rem',
-            fontWeight: 600,
-            marginBottom: 10,
-          }}
-        >
+        <div className="flex justify-between text-xs font-semibold text-slate-700 mb-2.5">
           <span>Tiến độ làm bài</span>
           <span>
             {answeredCount} / {examQuestions.length} câu
@@ -241,18 +251,16 @@ export function ExamRunner({
         {!isSubmitted ? (
           <button
             onClick={onConfirmSubmit}
-            className="btn btn-success"
-            style={{ width: '100%', padding: 11 }}
+            className="btn btn-success w-full"
+            style={{ padding: 11 }}
           >
-            ✅ Nộp bài &amp; Chấm điểm
+            <CheckCircle2 className="w-4 h-4" />
+            <span>Nộp bài &amp; Chấm điểm</span>
           </button>
         ) : (
-          <button
-            onClick={onBackToResult}
-            className="btn btn-outline"
-            style={{ width: '100%', marginTop: 8 }}
-          >
-            📊 Quay lại bảng điểm
+          <button onClick={onBackToResult} className="btn btn-outline w-full mt-2">
+            <BarChart3 className="w-4 h-4" />
+            <span>Quay lại bảng điểm</span>
           </button>
         )}
       </aside>

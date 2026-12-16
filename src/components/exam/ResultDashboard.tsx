@@ -1,5 +1,13 @@
 'use client';
 
+import {
+  BarChart3,
+  BookOpen,
+  Eye,
+  Home,
+  RotateCcw,
+  XCircle,
+} from 'lucide-react';
 import type { GradeResult } from '@/types/quiz';
 
 interface Props {
@@ -20,12 +28,12 @@ export function ResultDashboard({
   const numScore = Number(result.score10);
   const headline =
     numScore >= 8.5
-      ? '🎉 Xuất sắc! Bạn nắm rất vững kiến thức!'
+      ? 'Xuất sắc! Bạn nắm rất vững kiến thức!'
       : numScore >= 7.0
-        ? '👏 Khá tốt! Tiếp tục củng cố các câu vận dụng.'
+        ? 'Khá tốt! Tiếp tục củng cố các câu vận dụng.'
         : numScore >= 5.0
-          ? '📘 Đạt yêu cầu! Nên ôn kỹ lại các phần còn sai.'
-          : '💪 Cần ôn tập thêm! Hãy xem lại đáp án chi tiết bên dưới.';
+          ? 'Đạt yêu cầu! Nên ôn kỹ lại các phần còn sai.'
+          : 'Cần ôn tập thêm! Hãy xem lại đáp án chi tiết bên dưới.';
 
   return (
     <div>
@@ -36,31 +44,35 @@ export function ResultDashboard({
         </div>
 
         <div>
-          <h2 style={{ fontSize: '1.4rem', fontWeight: 800, marginBottom: 6 }}>{headline}</h2>
-          <p style={{ color: 'var(--text-muted)', marginBottom: 16 }}>
+          <h2 className="text-xl font-extrabold text-slate-900 mb-1.5">{headline}</h2>
+          <p className="text-sm text-slate-600 mb-4">
             Đúng {result.correctCount}/{result.total} câu ({result.percent}%) • Thời gian làm bài:{' '}
             {result.usedMin} phút {result.usedSec} giây
           </p>
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <div className="flex flex-wrap gap-2.5">
             <button onClick={onReviewAll} className="btn btn-primary">
-              🔍 Xem lại toàn bộ bài làm
+              <Eye className="w-4 h-4" />
+              <span>Xem lại toàn bộ bài làm</span>
             </button>
             <button
               onClick={onReviewWrong}
               disabled={result.wrongCount === 0}
               className="btn btn-outline"
             >
-              ❌ Xem các câu làm sai
+              <XCircle className="w-4 h-4 text-red-600" />
+              <span>Xem các câu làm sai</span>
             </button>
             <button
               onClick={onRetryWrong}
               disabled={result.wrongCount === 0}
               className="btn btn-success"
             >
-              🔄 Làm lại các câu sai
+              <RotateCcw className="w-4 h-4" />
+              <span>Làm lại các câu sai</span>
             </button>
             <button onClick={onNewExam} className="btn btn-outline">
-              🏠 Tạo đề thi mới
+              <Home className="w-4 h-4" />
+              <span>Tạo đề thi mới</span>
             </button>
           </div>
         </div>
@@ -68,7 +80,10 @@ export function ResultDashboard({
 
       <div className="breakdown-grid">
         <div className="card">
-          <div className="card-title">📈 Phân tích theo mức độ khó</div>
+          <div className="card-title">
+            <BarChart3 className="w-4 h-4 text-red-600" />
+            <span>Phân tích theo mức độ khó</span>
+          </div>
           {Object.values(result.diffStats)
             .filter((s) => s.total > 0)
             .map((st) => {
@@ -90,7 +105,10 @@ export function ResultDashboard({
         </div>
 
         <div className="card">
-          <div className="card-title">📚 Phân tích theo chuyên đề / chương</div>
+          <div className="card-title">
+            <BookOpen className="w-4 h-4 text-red-600" />
+            <span>Phân tích theo chuyên đề / chương</span>
+          </div>
           {Object.entries(result.chapStats).map(([chap, st]) => {
             const pct = Math.round((st.correct / st.total) * 100);
             return (

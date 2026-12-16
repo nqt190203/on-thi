@@ -1,6 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import {
+  AlertCircle,
+  BookOpen,
+  Check,
+  Eye,
+  EyeOff,
+  GraduationCap,
+  Pencil,
+  Plus,
+  Trash2,
+} from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { SubjectCatalogItem } from '@/types/quiz';
 
@@ -24,7 +35,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const [icon, setIcon] = useState('📚');
+  const [icon, setIcon] = useState('★');
   const [description, setDescription] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -34,7 +45,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
     setEditingId(null);
     setTitle('');
     setSlug('');
-    setIcon('📚');
+    setIcon('★');
     setDescription('');
     setIsPublished(true);
     setError('');
@@ -65,7 +76,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
           .update({
             title: title.trim(),
             slug: cleanSlug,
-            icon: icon.trim() || '📚',
+            icon: icon.trim() || '★',
             description: description.trim(),
             is_published: isPublished,
             updated_at: new Date().toISOString(),
@@ -76,7 +87,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
         const { error: inErr } = await supabase.from('subjects').insert({
           title: title.trim(),
           slug: cleanSlug,
-          icon: icon.trim() || '📚',
+          icon: icon.trim() || '★',
           description: description.trim(),
           is_published: isPublished,
         });
@@ -112,38 +123,31 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
     <div className="config-grid">
       <form onSubmit={handleSave} className="card">
         <div className="card-title">
-          {editingId ? '✏️ Chỉnh sửa môn thi' : '➕ Thêm môn thi mới'}
+          {editingId ? <Pencil className="w-4 h-4 text-blue-600" /> : <Plus className="w-4 h-4 text-red-600" />}
+          <span>{editingId ? 'Chỉnh sửa môn thi' : 'Thêm môn thi mới'}</span>
         </div>
 
         {error && (
-          <div className="notice-banner notice-banner-primary" style={{ marginBottom: 14 }}>
-            ❌ {error}
+          <div className="notice-banner notice-banner-primary mb-4">
+            <span className="inline-flex items-center gap-2 text-sm">
+              <AlertCircle className="w-4 h-4 shrink-0" />
+              <span>{error}</span>
+            </span>
           </div>
         )}
 
-        <div className="form-row" style={{ gridTemplateColumns: '1fr 90px' }}>
-          <div className="form-group">
-            <label className="form-label">Tên môn thi</label>
-            <input
-              required
-              value={title}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                if (!editingId) setSlug(toSlug(e.target.value));
-              }}
-              placeholder="VD: Tư tưởng Hồ Chí Minh"
-              className="field-input"
-            />
-          </div>
-          <div className="form-group">
-            <label className="form-label">Icon</label>
-            <input
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
-              className="field-input"
-              style={{ textAlign: 'center' }}
-            />
-          </div>
+        <div className="form-group">
+          <label className="form-label">Tên môn thi</label>
+          <input
+            required
+            value={title}
+            onChange={(e) => {
+              setTitle(e.target.value);
+              if (!editingId) setSlug(toSlug(e.target.value));
+            }}
+            placeholder="VD: Tư tưởng Hồ Chí Minh"
+            className="field-input"
+          />
         </div>
 
         <div className="form-group">
@@ -168,19 +172,23 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
           />
         </div>
 
-        <div className="toggle-row" style={{ borderBottom: 'none', marginBottom: 12 }}>
-          <span>👁️ Hiển thị công khai trên Trang chủ</span>
+        <label className="flex items-center justify-between py-2.5 mb-3 text-sm cursor-pointer">
+          <span className="inline-flex items-center gap-2 font-medium text-slate-700">
+            <Eye className="w-4 h-4 text-slate-500" />
+            Hiển thị công khai trên Trang chủ
+          </span>
           <input
             type="checkbox"
             checked={isPublished}
             onChange={(e) => setIsPublished(e.target.checked)}
-            style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
+            className="w-4 h-4 accent-red-700"
           />
-        </div>
+        </label>
 
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button type="submit" disabled={saving} className="btn btn-primary" style={{ flex: 1 }}>
-            {saving ? '⏳ Đang lưu...' : editingId ? '✅ Cập nhật môn' : '➕ Tạo môn mới'}
+        <div className="flex gap-2.5">
+          <button type="submit" disabled={saving} className="btn btn-primary flex-1">
+            {editingId ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+            <span>{saving ? 'Đang lưu...' : editingId ? 'Cập nhật môn' : 'Tạo môn mới'}</span>
           </button>
           {editingId && (
             <button type="button" onClick={resetForm} className="btn btn-outline">
@@ -191,57 +199,50 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
       </form>
 
       <div className="card">
-        <div className="card-title">📚 Danh sách môn thi ({subjects.length})</div>
+        <div className="card-title">
+          <BookOpen className="w-4 h-4 text-red-600" />
+          <span>Danh sách môn thi ({subjects.length})</span>
+        </div>
         <div className="chapter-list">
           {subjects.map((s) => (
             <div key={s.id} className="chapter-item" style={{ cursor: 'default' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                <span
-                  style={{
-                    width: 36,
-                    height: 36,
-                    borderRadius: 8,
-                    background: 'var(--primary-light)',
-                    border: '1px solid var(--primary-border)',
-                    color: 'var(--primary)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    fontWeight: 800,
-                  }}
-                >
-                  {s.icon}
-                </span>
+              <div className="flex items-center gap-3">
+                <div className="w-9 h-9 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+                  <GraduationCap className="w-4 h-4" />
+                </div>
                 <div>
-                  <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{s.title}</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                  <div className="font-bold text-sm text-slate-900">{s.title}</div>
+                  <div className="text-xs text-slate-500">
                     /{s.slug} • {s.question_count} câu • {s.material_count} tài liệu
                   </div>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: 6 }}>
+              <div className="flex gap-1.5">
                 <button
                   onClick={() => togglePublish(s)}
                   className="btn btn-outline"
                   style={{ padding: '5px 9px', fontSize: '0.78rem' }}
                   title={s.is_published ? 'Đang hiện' : 'Đang ẩn'}
                 >
-                  {s.is_published ? '👁️ Hiện' : '🙈 Ẩn'}
+                  {s.is_published ? <Eye className="w-3.5 h-3.5 text-emerald-700" /> : <EyeOff className="w-3.5 h-3.5 text-slate-400" />}
+                  <span>{s.is_published ? 'Hiện' : 'Ẩn'}</span>
                 </button>
                 <button
                   onClick={() => startEdit(s)}
                   className="btn btn-outline"
                   style={{ padding: '5px 9px', fontSize: '0.78rem' }}
                 >
-                  ✏️ Sửa
+                  <Pencil className="w-3.5 h-3.5 text-blue-600" />
+                  <span>Sửa</span>
                 </button>
                 <button
                   onClick={() => handleDelete(s)}
-                  className="btn btn-outline"
-                  style={{ padding: '5px 9px', fontSize: '0.78rem', color: 'var(--danger)' }}
+                  className="btn btn-outline text-red-600"
+                  style={{ padding: '5px 9px', fontSize: '0.78rem' }}
+                  title="Xóa môn"
                 >
-                  🗑️
+                  <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
