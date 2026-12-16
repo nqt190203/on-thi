@@ -1,299 +1,362 @@
 'use client';
 
+import { useState } from 'react';
+import {
+  ArrowRight,
+  CheckCircle2,
+  Clock,
+  GraduationCap,
+  Layers,
+  Play,
+  SlidersHorizontal,
+  Wand2,
+  Zap,
+} from 'lucide-react';
 import type { DiffPreset, OrderMode } from '@/lib/examEngine';
 import type { SubjectCatalogItem } from '@/types/quiz';
 
-interface Props {
-  subject: SubjectCatalogItem;
+export interface StartExamPayload {
   mode: 'exam' | 'practice' | 'custom';
-  setMode: (m: 'exam' | 'practice' | 'custom') => void;
-  count: number;
-  setCount: (n: number) => void;
-  minutes: number;
-  setMinutes: (n: number) => void;
-  orderMode: OrderMode;
-  setOrderMode: (o: OrderMode) => void;
-  preset: DiffPreset;
-  setPreset: (p: DiffPreset) => void;
-  customRatios: { easy: number; medium: number; hard: number };
-  setCustomRatios: (r: { easy: number; medium: number; hard: number }) => void;
-  shuffleOptions: boolean;
-  setShuffleOptions: (b: boolean) => void;
   selectedChapters: string[];
-  toggleChapter: (c: string) => void;
-  toggleAllChapters: () => void;
-  onStartQuick: () => void;
-  onStartCustom: () => void;
+  requestedCount: number;
+  minutes: number;
+  orderMode: OrderMode;
+  preset: DiffPreset;
+  shuffleOptions: boolean;
 }
 
-export function ExamSetupPanel({
-  subject,
-  mode,
-  setMode,
-  count,
-  setCount,
-  minutes,
-  setMinutes,
-  orderMode,
-  setOrderMode,
-  preset,
-  setPreset,
-  customRatios,
-  setCustomRatios,
-  shuffleOptions,
-  setShuffleOptions,
-  selectedChapters,
-  toggleChapter,
-  toggleAllChapters,
-  onStartQuick,
-  onStartCustom,
-}: Props) {
+interface Props {
+  subject: SubjectCatalogItem;
+  onStartExam: (payload: StartExamPayload) => void;
+}
+
+export function ExamSetupPanel({ subject, onStartExam }: Props) {
+  const allChapters = subject.chapters.map((c) => c.chapter);
+  const stdCount = Math.min(50, Math.max(1, subject.question_count));
+
+  // Card 1: Thi thử Tiêu chuẩn
+  const [stdOrder, setStdOrder] = useState<OrderMode>('progressive');
+
+  // Card 2: Ôn tập nhanh (Tức thì)
+  const [pracChapter, setPracChapter] = useState<string>('ALL');
+  const [pracPreset, setPracPreset] = useState<DiffPreset>('all_random');
+  const [pracCount, setPracCount] = useState<number>(20);
+
+  // Card 3: Tùy chỉnh bộ đề thi
+  const [custChapter, setCustChapter] = useState<string>('ALL');
+  const [custPreset, setCustPreset] = useState<DiffPreset>('all_random');
+  const [custCombo, setCustCombo] = useState<string>('50-60');
+  const [custShuffleQuestions, setCustShuffleQuestions] = useState<boolean>(true);
+  const [custShuffleOptions, setCustShuffleOptions] = useState<boolean>(true);
+
+  const disabled = subject.question_count === 0;
+
   return (
-    <div>
-      <div className="hero-card">
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'flex-start',
-            flexWrap: 'wrap',
-            gap: 16,
-          }}
-        >
-          <div>
-            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>
-              Hệ thống Luyện đề &amp; Thi thử Trắc nghiệm
-            </h2>
-            <p style={{ color: 'var(--text-muted)', marginTop: 4, maxWidth: 740 }}>
-              {subject.description ||
-                'Toàn bộ dữ liệu câu hỏi và đáp án đúng đã được chuẩn hóa, phân loại theo từng chương và 3 cấp độ nhận thức (Dễ – Trung bình – Khó).'}
-            </p>
+    <div className="space-y-6">
+      {/* 3-Card Setup matching Gemini Web Canvas UI/UX */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
+        {/* CARD 1: THI THỬ TIÊU CHUẨN */}
+        <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
+          <div className="absolute top-0 right-0 bg-red-700 text-white text-[11px] font-bold tracking-wide uppercase px-3.5 py-1 rounded-bl-xl">
+            KHUYÊN DÙNG
           </div>
+
+          <div className="space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+              <GraduationCap className="w-5 h-5" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">Thi thử Tiêu chuẩn</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Mô phỏng cấu trúc đề thi thật kết thúc học phần.
+              </p>
+            </div>
+
+            <div className="space-y-2.5 text-sm text-slate-700 pt-1">
+              <div className="flex items-center gap-2.5">
+                <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
+                <span>
+                  <strong>{stdCount} câu hỏi</strong> ngẫu nhiên toàn bộ chương trình
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Clock className="w-4 h-4 text-red-600 shrink-0" />
+                <span>
+                  Thời gian làm bài: <strong>60 phút</strong>
+                </span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Layers className="w-4 h-4 text-red-600 shrink-0" />
+                <span>
+                  Phân tầng: <strong>40% Dễ - 40% TB - 20% Khó</strong>
+                </span>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                Thứ tự sắp xếp câu hỏi:
+              </label>
+              <select
+                value={stdOrder}
+                onChange={(e) => setStdOrder(e.target.value as OrderMode)}
+                className="field-input"
+              >
+                <option value="progressive">Tăng dần độ khó (Dễ → Trung bình → Khó)</option>
+                <option value="shuffle">Xáo trộn ngẫu nhiên toàn bộ đề</option>
+              </select>
+            </div>
+          </div>
+
           <button
-            onClick={onStartQuick}
-            disabled={subject.question_count === 0}
-            className="btn btn-primary btn-lg"
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              onStartExam({
+                mode: 'exam',
+                selectedChapters: allChapters,
+                requestedCount: stdCount,
+                minutes: 60,
+                orderMode: stdOrder,
+                preset: 'balanced',
+                shuffleOptions: true,
+              })
+            }
+            className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
-            ⚡ Thi thử ngay ({Math.min(50, subject.question_count)} câu / 60 phút)
+            <span>Bắt đầu Thi thử ({stdCount} câu)</span>
+            <ArrowRight className="w-4 h-4" />
           </button>
         </div>
 
-        <div className="stats-strip">
-          <div className="stat-box">
-            <div className="num">{subject.question_count}</div>
-            <div className="lbl">Tổng số câu hỏi</div>
+        {/* CARD 2: ÔN TẬP NHANH (TỨC THÌ) */}
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+              <Zap className="w-5 h-5 fill-current" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">Ôn tập nhanh (Tức thì)</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Chọn đáp án nào hiển thị ngay kết quả đúng/sai và giải thích kiến thức.
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-1">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Chọn chuyên đề / Chương:
+                </label>
+                <select
+                  value={pracChapter}
+                  onChange={(e) => setPracChapter(e.target.value)}
+                  className="field-input"
+                >
+                  <option value="ALL">Tất cả các chương ({subject.question_count} câu)</option>
+                  {subject.chapters.map((ch) => (
+                    <option key={ch.chapter} value={ch.chapter}>
+                      {ch.chapter} ({ch.count} câu)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Mức độ khó:
+                  </label>
+                  <select
+                    value={pracPreset}
+                    onChange={(e) => setPracPreset(e.target.value as DiffPreset)}
+                    className="field-input"
+                  >
+                    <option value="all_random">Tất cả mức độ</option>
+                    <option value="only_easy">Dễ</option>
+                    <option value="only_medium">Trung bình</option>
+                    <option value="only_hard">Khó</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Số lượng câu:
+                  </label>
+                  <select
+                    value={pracCount}
+                    onChange={(e) => setPracCount(Number(e.target.value))}
+                    className="field-input"
+                  >
+                    <option value={10}>10 câu ngẫu nhiên</option>
+                    <option value={20}>20 câu ngẫu nhiên</option>
+                    <option value={30}>30 câu ngẫu nhiên</option>
+                    <option value={50}>50 câu ngẫu nhiên</option>
+                    <option value={subject.question_count}>Tất cả câu</option>
+                  </select>
+                </div>
+              </div>
+            </div>
           </div>
-          <div className="stat-box">
-            <div className="num" style={{ color: '#15803d' }}>{subject.easy_count}</div>
-            <div className="lbl">Mức độ Dễ (Nhận biết)</div>
+
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() =>
+              onStartExam({
+                mode: 'practice',
+                selectedChapters: pracChapter === 'ALL' ? allChapters : [pracChapter],
+                requestedCount: pracCount,
+                minutes: Math.max(15, Math.ceil(pracCount * 1.5)),
+                orderMode: 'shuffle',
+                preset: pracPreset,
+                shuffleOptions: true,
+              })
+            }
+            className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+          >
+            <span>Luyện tập ngay</span>
+            <Play className="w-4 h-4 fill-current" />
+          </button>
+        </div>
+
+        {/* CARD 3: TÙY CHỈNH BỘ ĐỀ THI */}
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
+          <div className="space-y-4">
+            <div className="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center">
+              <SlidersHorizontal className="w-5 h-5" />
+            </div>
+
+            <div>
+              <h3 className="text-lg font-extrabold text-slate-900">Tùy chỉnh bộ đề thi</h3>
+              <p className="text-sm text-slate-500 mt-1">
+                Thiết kế đề kiểm tra theo từng chương, độ khó, thời gian và đảo đáp án.
+              </p>
+            </div>
+
+            <div className="space-y-3 pt-1">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                  Phạm vi Chương:
+                </label>
+                <select
+                  value={custChapter}
+                  onChange={(e) => setCustChapter(e.target.value)}
+                  className="field-input"
+                >
+                  <option value="ALL">Tất cả các chương ({subject.question_count} câu)</option>
+                  {subject.chapters.map((ch) => (
+                    <option key={ch.chapter} value={ch.chapter}>
+                      {ch.chapter} ({ch.count} câu)
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Độ khó:
+                  </label>
+                  <select
+                    value={custPreset}
+                    onChange={(e) => setCustPreset(e.target.value as DiffPreset)}
+                    className="field-input"
+                  >
+                    <option value="all_random">Tất cả</option>
+                    <option value="balanced">Phân tầng 40-40-20</option>
+                    <option value="foundation">Nền tảng 60-30-10</option>
+                    <option value="advanced">Nâng cao 20-40-40</option>
+                    <option value="only_easy">Chỉ câu Dễ</option>
+                    <option value="only_medium">Chỉ câu Trung bình</option>
+                    <option value="only_hard">Chỉ câu Khó</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1.5">
+                    Số câu / Thời gian:
+                  </label>
+                  <select
+                    value={custCombo}
+                    onChange={(e) => setCustCombo(e.target.value)}
+                    className="field-input"
+                  >
+                    <option value="10-15">10 câu / 15 phút</option>
+                    <option value="20-30">20 câu / 30 phút</option>
+                    <option value="30-45">30 câu / 45 phút</option>
+                    <option value="50-60">50 câu / 60 phút</option>
+                    <option value={`${subject.question_count}-90`}>
+                      Tất cả ({subject.question_count} câu) / 90 phút
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-5 pt-1 text-xs sm:text-sm text-slate-700">
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={custShuffleQuestions}
+                    onChange={(e) => setCustShuffleQuestions(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600 rounded"
+                  />
+                  <span>Đảo thứ tự câu</span>
+                </label>
+
+                <label className="inline-flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={custShuffleOptions}
+                    onChange={(e) => setCustShuffleOptions(e.target.checked)}
+                    className="w-4 h-4 accent-blue-600 rounded"
+                  />
+                  <span>Đảo đáp án A/B/C/D</span>
+                </label>
+              </div>
+            </div>
           </div>
-          <div className="stat-box">
-            <div className="num" style={{ color: '#d97706' }}>{subject.medium_count}</div>
-            <div className="lbl">Mức độ Trung bình (Thông hiểu)</div>
-          </div>
-          <div className="stat-box">
-            <div className="num" style={{ color: '#dc2626' }}>{subject.hard_count}</div>
-            <div className="lbl">Mức độ Khó (Vận dụng)</div>
-          </div>
+
+          <button
+            type="button"
+            disabled={disabled}
+            onClick={() => {
+              const [cStr, mStr] = custCombo.split('-');
+              const requestedCount = Math.max(1, Number(cStr) || 50);
+              const minutes = Math.max(1, Number(mStr) || 60);
+              onStartExam({
+                mode: 'custom',
+                selectedChapters: custChapter === 'ALL' ? allChapters : [custChapter],
+                requestedCount,
+                minutes,
+                orderMode: custShuffleQuestions ? 'shuffle' : 'chapter',
+                preset: custPreset,
+                shuffleOptions: custShuffleOptions,
+              });
+            }}
+            className="w-full py-3 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+          >
+            <span>Tạo đề &amp; Bắt đầu thi</span>
+            <Wand2 className="w-4 h-4" />
+          </button>
         </div>
       </div>
 
-      <div className="config-grid">
-        <div className="card">
-          <div className="card-title">⚙️ Thiết lập cấu trúc đề thi linh hoạt</div>
-
-          <div className="mode-cards">
-            {[
-              { id: 'exam' as const, title: '📝 Thi thử chuẩn', desc: 'Bấm giờ đếm ngược, nộp bài chấm điểm & phân tích chi tiết.' },
-              { id: 'practice' as const, title: '💡 Ôn tập tức thì', desc: 'Chọn đáp án hiện ngay kết quả đúng/sai để ghi nhớ nhanh.' },
-              { id: 'custom' as const, title: '🎛️ Tùy chỉnh tự do', desc: 'Tự chọn số câu, thời gian và tỷ lệ Dễ – Trung bình – Khó.' },
-            ].map((item) => (
-              <div
-                key={item.id}
-                role="button"
-                tabIndex={0}
-                onClick={() => {
-                  setMode(item.id);
-                  if (item.id === 'exam') {
-                    setCount(Math.min(50, subject.question_count || 50));
-                    setMinutes(60);
-                  } else if (item.id === 'practice') {
-                    setCount(Math.min(30, subject.question_count || 30));
-                    setMinutes(45);
-                  }
-                }}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    setMode(item.id);
-                  }
-                }}
-                className={`mode-option ${mode === item.id ? 'active' : ''}`}
-              >
-                <h4>{item.title}</h4>
-                <p>{item.desc}</p>
-              </div>
-            ))}
+      {/* Compact Stats & Keyboard Shortcuts Footer */}
+      <div className="card" style={{ padding: '18px 22px' }}>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
+            <span className="font-bold text-slate-800">
+              Tổng ngân hàng: <strong className="text-red-700">{subject.question_count} câu</strong>
+            </span>
+            <span className="badge badge-easy">Dễ: {subject.easy_count}</span>
+            <span className="badge badge-medium">Trung bình: {subject.medium_count}</span>
+            <span className="badge badge-hard">Khó: {subject.hard_count}</span>
           </div>
-
-          <div className="form-row">
-            <div className="form-group">
-              <label className="form-label" htmlFor="inpCount">Số lượng câu hỏi</label>
-              <input
-                id="inpCount"
-                type="number"
-                min={1}
-                max={Math.max(1, subject.question_count)}
-                value={count}
-                onChange={(e) => setCount(Number(e.target.value))}
-                className="field-input"
-              />
-            </div>
-            <div className="form-group">
-              <label className="form-label" htmlFor="inpMinutes">Thời gian làm bài (phút)</label>
-              <input
-                id="inpMinutes"
-                type="number"
-                min={1}
-                max={180}
-                value={minutes}
-                onChange={(e) => setMinutes(Number(e.target.value))}
-                className="field-input"
-              />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="selOrder">Thứ tự sắp xếp câu hỏi</label>
-            <select
-              id="selOrder"
-              value={orderMode}
-              onChange={(e) => setOrderMode(e.target.value as OrderMode)}
-              className="field-input"
-            >
-              <option value="progressive">Phân tầng từ Dễ → Trung bình → Khó (Khuyên dùng)</option>
-              <option value="shuffle">Xáo trộn ngẫu nhiên toàn bộ đề</option>
-              <option value="chapter">Theo trình tự chương mục</option>
-            </select>
-          </div>
-
-          <div className="form-group">
-            <label className="form-label" htmlFor="selDiffPreset">Phân bổ độ khó</label>
-            <select
-              id="selDiffPreset"
-              value={preset}
-              onChange={(e) => setPreset(e.target.value as DiffPreset)}
-              className="field-input"
-            >
-              <option value="balanced">Cân bằng chuẩn (40% Dễ • 40% Trung bình • 20% Khó)</option>
-              <option value="foundation">Củng cố nền tảng (60% Dễ • 30% Trung bình • 10% Khó)</option>
-              <option value="advanced">Nâng cao chuyên sâu (20% Dễ • 40% Trung bình • 40% Khó)</option>
-              <option value="only_easy">Chỉ ôn câu Dễ</option>
-              <option value="only_medium">Chỉ ôn câu Trung bình</option>
-              <option value="only_hard">Chỉ ôn câu Khó</option>
-              <option value="custom_ratio">Tự nhập tỷ lệ % Dễ / Trung bình / Khó</option>
-            </select>
-          </div>
-
-          {preset === 'custom_ratio' && (
-            <div
-              className="form-row"
-              style={{
-                gridTemplateColumns: '1fr 1fr 1fr',
-                background: '#f8fafc',
-                padding: 12,
-                borderRadius: 10,
-                border: '1px solid var(--border)',
-                marginBottom: 16,
-              }}
-            >
-              <div>
-                <label className="form-label" style={{ fontSize: '0.8rem' }}>% Dễ</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={customRatios.easy}
-                  onChange={(e) => setCustomRatios({ ...customRatios, easy: Number(e.target.value) })}
-                  className="field-input"
-                />
-              </div>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.8rem' }}>% Trung bình</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={customRatios.medium}
-                  onChange={(e) => setCustomRatios({ ...customRatios, medium: Number(e.target.value) })}
-                  className="field-input"
-                />
-              </div>
-              <div>
-                <label className="form-label" style={{ fontSize: '0.8rem' }}>% Khó</label>
-                <input
-                  type="number"
-                  min={0}
-                  max={100}
-                  value={customRatios.hard}
-                  onChange={(e) => setCustomRatios({ ...customRatios, hard: Number(e.target.value) })}
-                  className="field-input"
-                />
-              </div>
-            </div>
-          )}
-
-          <div className="toggle-row" style={{ borderBottom: 'none' }}>
-            <span>🔀 Xáo trộn thứ tự các đáp án A, B, C, D</span>
-            <input
-              type="checkbox"
-              checked={shuffleOptions}
-              onChange={(e) => setShuffleOptions(e.target.checked)}
-              style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
-            />
-          </div>
-
-          <div style={{ marginTop: 20, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-            <button
-              onClick={onStartCustom}
-              disabled={subject.question_count === 0}
-              className="btn btn-primary btn-lg"
-              style={{ flex: 1 }}
-            >
-              🚀 Bắt đầu làm bài
-            </button>
-          </div>
-        </div>
-
-        <div className="card">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <div className="card-title" style={{ marginBottom: 0 }}>📑 Phạm vi chuyên đề</div>
-            <button
-              onClick={toggleAllChapters}
-              className="btn btn-outline"
-              style={{ padding: '5px 10px', fontSize: '0.8rem' }}
-            >
-              Chọn / Bỏ tất cả
-            </button>
-          </div>
-
-          <div className="chapter-list">
-            {subject.chapters.map((ch) => (
-              <div key={ch.chapter} className="chapter-item">
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={selectedChapters.includes(ch.chapter)}
-                    onChange={() => toggleChapter(ch.chapter)}
-                  />
-                  <span>{ch.chapter}</span>
-                </label>
-                <span className="badge badge-gray">{ch.count} câu</span>
-              </div>
-            ))}
-          </div>
-
-          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 14 }}>
-            💡 <strong>Mẹo phím tắt khi thi:</strong> Nhấn phím <code>1-4</code> hoặc <code>A-D</code> để chọn đáp án; phím mũi tên <code>←</code> / <code>→</code> để chuyển câu; phím <code>F</code> để cắm cờ đánh dấu.
+          <p className="text-xs text-slate-500">
+            <strong>Phím tắt khi thi:</strong> <code>1-4</code> hoặc <code>A-D</code> chọn đáp án •{' '}
+            <code>←</code> / <code>→</code> chuyển câu • <code>F</code> cắm cờ đánh dấu.
           </p>
         </div>
       </div>

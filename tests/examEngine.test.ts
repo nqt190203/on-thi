@@ -74,4 +74,19 @@ describe('Exam Engine & 325-question seed integrity', () => {
       expect(q.difficulty).toBe('easy');
     }
   });
+
+  it('supports all_random preset across filtered chapters', () => {
+    const exam = buildExamQuestions(bank, {
+      selectedChapters: ['Chương Nhập môn'],
+      requestedCount: 20,
+      orderMode: 'shuffle',
+      preset: 'all_random',
+      shuffleOptions: true,
+    });
+    expect(exam).toHaveLength(20);
+    for (const q of exam) {
+      expect(q.chapter).toBe('Chương Nhập môn');
+      expect(q.displayOptions[q.displayCorrect]).toBe(q.options[q.correct ?? 0]);
+    }
+  });
 });

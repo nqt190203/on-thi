@@ -11,6 +11,7 @@ export type DiffPreset =
   | 'balanced'
   | 'foundation'
   | 'advanced'
+  | 'all_random'
   | 'only_easy'
   | 'only_medium'
   | 'only_hard'
@@ -58,7 +59,9 @@ export function buildExamQuestions(
   const hardPool = shuffleArray(pool.filter((q) => q.difficulty === 'hard'), rng);
 
   let chosen: Question[] = [];
-  if (preset === 'only_easy') {
+  if (preset === 'all_random') {
+    chosen = shuffleArray(pool, rng).slice(0, targetCount);
+  } else if (preset === 'only_easy') {
     chosen = easyPool.slice(0, targetCount);
   } else if (preset === 'only_medium') {
     chosen = medPool.slice(0, targetCount);

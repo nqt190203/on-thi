@@ -2,13 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import {
-  buildExamQuestions,
-  gradeExam,
-  shuffleArray,
-  type DiffPreset,
-  type OrderMode,
-} from '@/lib/examEngine';
+import { buildExamQuestions, gradeExam, shuffleArray } from '@/lib/examEngine';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type {
   ExamQuestion,
@@ -20,7 +14,7 @@ import type {
 } from '@/types/quiz';
 import { BankAndMaterialsView } from './exam/BankAndMaterialsView';
 import { ExamRunner } from './exam/ExamRunner';
-import { ExamSetupPanel } from './exam/ExamSetupPanel';
+import { ExamSetupPanel, type StartExamPayload } from './exam/ExamSetupPanel';
 import { GuestTrialView } from './exam/GuestTrialView';
 import { ResultDashboard } from './exam/ResultDashboard';
 
@@ -36,15 +30,7 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
 
   const [tab, setTab] = useState<'exam' | 'bank'>('exam');
   const [view, setView] = useState<'setup' | 'running' | 'result'>('setup');
-
   const [selectedMode, setSelectedMode] = useState<'exam' | 'practice' | 'custom'>('exam');
-  const [count, setCount] = useState(Math.min(50, subject.question_count || 50));
-  const [minutes, setMinutes] = useState(60);
-  const [orderMode, setOrderMode] = useState<OrderMode>('progressive');
-  const [preset, setPreset] = useState<DiffPreset>('balanced');
-  const [customRatios, setCustomRatios] = useState({ easy: 40, medium: 40, hard: 20 });
-  const [shuffleOptions, setShuffleOptions] = useState(true);
-  const [selectedChapters, setSelectedChapters] = useState<string[]>(allChapters);
 
   const [examQuestions, setExamQuestions] = useState<ExamQuestion[]>([]);
   const [userAnswers, setUserAnswers] = useState<Array<number | null>>([]);
@@ -170,37 +156,20 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
     setView('running');
   }
 
-  function handleStartQuick() {
-    setSelectedMode('exam');
+  function handleStartFromCard(payload: StartExamPayload) {
+    setSelectedMode(payload.mode);
     const built = buildExamQuestions(questions, {
-      selectedChapters: allChapters,
-      requestedCount: Math.min(50, questions.length),
-      orderMode: 'progressive',
-      preset: 'balanced',
-      shuffleOptions: true,
-    });
-    if (built.length === 0) return;
-    launchExam(built, 60);
-  }
-
-  function handleStartCustom() {
-    if (selectedChapters.length === 0) {
-      alert('Vui lòng chọn ít nhất 1 chương/chuyên đề!');
-      return;
-    }
-    const built = buildExamQuestions(questions, {
-      selectedChapters,
-      requestedCount: count,
-      orderMode,
-      preset,
-      customRatios,
-      shuffleOptions,
+      selectedChapters: payload.selectedChapters,
+      requestedCount: payload.requestedCount,
+      orderMode: payload.orderMode,
+      preset: payload.preset,
+      shuffleOptions: payload.shuffleOptions,
     });
     if (built.length === 0) {
-      alert('Không có câu hỏi phù hợp với bộ lọc đã chọn!');
+      alert('Không có câu hỏi nào phù hợp với bộ lọc đã chọn!');
       return;
     }
-    launchExam(built, minutes);
+    launchExam(built, payload.minutes);
   }
 
   function handleRetryWrong() {
@@ -299,34 +268,7 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
       {tab === 'bank' ? (
         <BankAndMaterialsView questions={questions} materials={materials} chapters={allChapters} />
       ) : view === 'setup' ? (
-        <ExamSetupPanel
-          subject={subject}
-          mode={selectedMode}
-          setMode={setSelectedMode}
-          count={count}
-          setCount={setCount}
-          minutes={minutes}
-          setMinutes={setMinutes}
-          orderMode={orderMode}
-          setOrderMode={setOrderMode}
-          preset={preset}
-          setPreset={setPreset}
-          customRatios={customRatios}
-          setCustomRatios={setCustomRatios}
-          shuffleOptions={shuffleOptions}
-          setShuffleOptions={setShuffleOptions}
-          selectedChapters={selectedChapters}
-          toggleChapter={(ch) =>
-            setSelectedChapters((prev) =>
-              prev.includes(ch) ? prev.filter((x) => x !== ch) : [...prev, ch]
-            )
-          }
-          toggleAllChapters={() =>
-            setSelectedChapters((prev) => (prev.length === allChapters.length ? [] : allChapters))
-          }
-          onStartQuick={handleStartQuick}
-          onStartCustom={handleStartCustom}
-        />
+        <ExamSetupPanel subject={subject} onStartExam={handleStartFromCard} />
       ) : view === 'running' ? (
         <ExamRunner
           examQuestions={examQuestions}
