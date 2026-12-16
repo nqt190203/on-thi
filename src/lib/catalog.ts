@@ -1,5 +1,4 @@
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
-import { unstable_cache } from 'next/cache';
 import rawSeedQuestions from '@/data/questions.json';
 import { createServerSupabase, hasSupabaseEnv } from '@/lib/supabase/server';
 import type { ChapterStat, MaterialItem, Question, SubjectCatalogItem } from '@/types/quiz';
@@ -73,12 +72,15 @@ function mapCatalogRows(data: Array<Record<string, unknown>>): SubjectCatalogIte
   }));
 }
 
-// Cached public catalog (30s TTL) so page transitions do not wait on heavy Postgres aggregation
-const fetchCachedPublicCatalog = unstable_cache(
-  async (): Promise<{ subjects: SubjectCatalogItem[]; usingFallback: boolean }> => {
-    if (!hasSupabaseEnv()) {
-      return { subjects: [getFallbackCatalogItem()], usingFallback: true };
-    }
+export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promise<{
+  subjects: SubjectCatalogItem[];
+  usingFallback: boolean;
+}> {
+  if (!hasSupabaseEnv()) {
+    return { subjects: [getFallbackCatalogItem()], usingFallback: true };
+  }
+
+  if (!includeHiddenForAdmin) {
     const anon = createSupabaseClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
@@ -91,17 +93,6 @@ const fetchCachedPublicCatalog = unstable_cache(
       subjects: mapCatalogRows((data as Array<Record<string, unknown>>) ?? []),
       usingFallback: false,
     };
-  },
-  ['public-subject-catalog-v2'],
-  { revalidate: 15, tags: ['subject-catalog'] }
-);
-
-export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promise<{
-  subjects: SubjectCatalogItem[];
-  usingFallback: boolean;
-}> {
-  if (!includeHiddenForAdmin) {
-    return fetchCachedPublicCatalog();
   }
 
   const supabase = await createServerSupabase();
