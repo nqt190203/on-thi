@@ -20,6 +20,9 @@ Nền tảng ôn thi trắc nghiệm đa môn xây dựng bằng **Next.js (App 
    update public.profiles set role = 'admin' where email = 'email-cua-ban@example.com';
    ```
 
+## Quy chuẩn Giao diện (Bắt buộc giữ nguyên qua mọi lần nâng cấp)
+- Toàn bộ màu sắc, typography, kích thước nút/input, bo góc, bóng đổ và bộ emoji chuẩn được khóa cứng tại [DESIGN_SYSTEM.md](./DESIGN_SYSTEM.md) và [src/app/globals.css](./src/app/globals.css) (đồng bộ 100% với bản gốc `On_Thi_Lich_Su_Dang_325_Cau.html`).
+
 ## Lệnh phát triển & Kiểm thử
 ```bash
 npm install

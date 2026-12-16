@@ -49,60 +49,69 @@ export function ExamSetupPanel({
   onStartCustom,
 }: Props) {
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6">
-        <div className="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div className="hero-card">
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'flex-start',
+            flexWrap: 'wrap',
+            gap: 16,
+          }}
+        >
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900">
-              Hệ thống Luyện đề & Thi thử: {subject.title}
+            <h2 style={{ fontSize: '1.35rem', fontWeight: 800, color: 'var(--text)' }}>
+              Hệ thống Luyện đề &amp; Thi thử Trắc nghiệm
             </h2>
-            <p className="text-sm text-slate-600 mt-1 max-w-2xl">
+            <p style={{ color: 'var(--text-muted)', marginTop: 4, maxWidth: 740 }}>
               {subject.description ||
-                'Ngân hàng câu hỏi phân loại theo chương và 3 cấp độ nhận thức (Dễ – Trung bình – Khó).'}
+                'Toàn bộ dữ liệu câu hỏi và đáp án đúng đã được chuẩn hóa, phân loại theo từng chương và 3 cấp độ nhận thức (Dễ – Trung bình – Khó).'}
             </p>
           </div>
           <button
             onClick={onStartQuick}
             disabled={subject.question_count === 0}
-            className="px-5 py-3 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white font-semibold text-sm shadow-sm cursor-pointer"
+            className="btn btn-primary btn-lg"
           >
             ⚡ Thi thử ngay ({Math.min(50, subject.question_count)} câu / 60 phút)
           </button>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-5">
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div className="text-2xl font-extrabold text-red-700">{subject.question_count}</div>
-            <div className="text-xs text-slate-600">Tổng số câu hỏi</div>
+        <div className="stats-strip">
+          <div className="stat-box">
+            <div className="num">{subject.question_count}</div>
+            <div className="lbl">Tổng số câu hỏi</div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div className="text-2xl font-extrabold text-emerald-700">{subject.easy_count}</div>
-            <div className="text-xs text-slate-600">Mức độ Dễ</div>
+          <div className="stat-box">
+            <div className="num" style={{ color: '#15803d' }}>{subject.easy_count}</div>
+            <div className="lbl">Mức độ Dễ (Nhận biết)</div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div className="text-2xl font-extrabold text-amber-600">{subject.medium_count}</div>
-            <div className="text-xs text-slate-600">Mức độ Trung bình</div>
+          <div className="stat-box">
+            <div className="num" style={{ color: '#d97706' }}>{subject.medium_count}</div>
+            <div className="lbl">Mức độ Trung bình (Thông hiểu)</div>
           </div>
-          <div className="rounded-xl border border-slate-200 bg-slate-50 p-3.5">
-            <div className="text-2xl font-extrabold text-red-600">{subject.hard_count}</div>
-            <div className="text-xs text-slate-600">Mức độ Khó</div>
+          <div className="stat-box">
+            <div className="num" style={{ color: '#dc2626' }}>{subject.hard_count}</div>
+            <div className="lbl">Mức độ Khó (Vận dụng)</div>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1.25fr_0.95fr] gap-6">
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 space-y-4">
-          <h3 className="font-bold text-base text-slate-900">⚙️ Thiết lập cấu trúc đề thi linh hoạt</h3>
+      <div className="config-grid">
+        <div className="card">
+          <div className="card-title">⚙️ Thiết lập cấu trúc đề thi linh hoạt</div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="mode-cards">
             {[
-              { id: 'exam' as const, title: '📝 Thi thử chuẩn', desc: 'Bấm giờ đếm ngược, nộp bài chấm điểm chi tiết.' },
-              { id: 'practice' as const, title: '💡 Ôn tập tức thì', desc: 'Chọn đáp án hiện ngay kết quả đúng/sai.' },
-              { id: 'custom' as const, title: '🎛️ Tùy chỉnh tự do', desc: 'Tự chọn số câu, thời gian và tỷ lệ độ khó.' },
+              { id: 'exam' as const, title: '📝 Thi thử chuẩn', desc: 'Bấm giờ đếm ngược, nộp bài chấm điểm & phân tích chi tiết.' },
+              { id: 'practice' as const, title: '💡 Ôn tập tức thì', desc: 'Chọn đáp án hiện ngay kết quả đúng/sai để ghi nhớ nhanh.' },
+              { id: 'custom' as const, title: '🎛️ Tùy chỉnh tự do', desc: 'Tự chọn số câu, thời gian và tỷ lệ Dễ – Trung bình – Khó.' },
             ].map((item) => (
-              <button
+              <div
                 key={item.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   setMode(item.id);
                   if (item.id === 'exam') {
@@ -113,51 +122,53 @@ export function ExamSetupPanel({
                     setMinutes(45);
                   }
                 }}
-                className={`text-left rounded-xl border-2 p-3.5 transition cursor-pointer ${
-                  mode === item.id
-                    ? 'border-red-700 bg-red-50'
-                    : 'border-slate-200 bg-white hover:border-red-300'
-                }`}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    setMode(item.id);
+                  }
+                }}
+                className={`mode-option ${mode === item.id ? 'active' : ''}`}
               >
-                <div className={`font-bold text-sm ${mode === item.id ? 'text-red-800' : 'text-slate-900'}`}>
-                  {item.title}
-                </div>
-                <div className="text-xs text-slate-600 mt-1">{item.desc}</div>
-              </button>
+                <h4>{item.title}</h4>
+                <p>{item.desc}</p>
+              </div>
             ))}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Số lượng câu hỏi</label>
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label" htmlFor="inpCount">Số lượng câu hỏi</label>
               <input
+                id="inpCount"
                 type="number"
                 min={1}
                 max={Math.max(1, subject.question_count)}
                 value={count}
                 onChange={(e) => setCount(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                className="field-input"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Thời gian (phút)</label>
+            <div className="form-group">
+              <label className="form-label" htmlFor="inpMinutes">Thời gian làm bài (phút)</label>
               <input
+                id="inpMinutes"
                 type="number"
                 min={1}
                 max={180}
                 value={minutes}
                 onChange={(e) => setMinutes(Number(e.target.value))}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                className="field-input"
               />
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Thứ tự sắp xếp câu hỏi</label>
+          <div className="form-group">
+            <label className="form-label" htmlFor="selOrder">Thứ tự sắp xếp câu hỏi</label>
             <select
+              id="selOrder"
               value={orderMode}
               onChange={(e) => setOrderMode(e.target.value as OrderMode)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+              className="field-input"
             >
               <option value="progressive">Phân tầng từ Dễ → Trung bình → Khó (Khuyên dùng)</option>
               <option value="shuffle">Xáo trộn ngẫu nhiên toàn bộ đề</option>
@@ -165,12 +176,13 @@ export function ExamSetupPanel({
             </select>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Phân bổ độ khó</label>
+          <div className="form-group">
+            <label className="form-label" htmlFor="selDiffPreset">Phân bổ độ khó</label>
             <select
+              id="selDiffPreset"
               value={preset}
               onChange={(e) => setPreset(e.target.value as DiffPreset)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+              className="field-input"
             >
               <option value="balanced">Cân bằng chuẩn (40% Dễ • 40% Trung bình • 20% Khó)</option>
               <option value="foundation">Củng cố nền tảng (60% Dễ • 30% Trung bình • 10% Khó)</option>
@@ -183,100 +195,105 @@ export function ExamSetupPanel({
           </div>
 
           {preset === 'custom_ratio' && (
-            <div className="grid grid-cols-3 gap-3 p-3 rounded-xl bg-slate-50 border border-slate-200">
+            <div
+              className="form-row"
+              style={{
+                gridTemplateColumns: '1fr 1fr 1fr',
+                background: '#f8fafc',
+                padding: 12,
+                borderRadius: 10,
+                border: '1px solid var(--border)',
+                marginBottom: 16,
+              }}
+            >
               <div>
-                <label className="block text-xs font-semibold mb-1">% Dễ</label>
+                <label className="form-label" style={{ fontSize: '0.8rem' }}>% Dễ</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={customRatios.easy}
                   onChange={(e) => setCustomRatios({ ...customRatios, easy: Number(e.target.value) })}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-sm bg-white"
+                  className="field-input"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">% Trung bình</label>
+                <label className="form-label" style={{ fontSize: '0.8rem' }}>% Trung bình</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={customRatios.medium}
                   onChange={(e) => setCustomRatios({ ...customRatios, medium: Number(e.target.value) })}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-sm bg-white"
+                  className="field-input"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold mb-1">% Khó</label>
+                <label className="form-label" style={{ fontSize: '0.8rem' }}>% Khó</label>
                 <input
                   type="number"
                   min={0}
                   max={100}
                   value={customRatios.hard}
                   onChange={(e) => setCustomRatios({ ...customRatios, hard: Number(e.target.value) })}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-sm bg-white"
+                  className="field-input"
                 />
               </div>
             </div>
           )}
 
-          <label className="flex items-center justify-between py-2 text-sm cursor-pointer">
+          <div className="toggle-row" style={{ borderBottom: 'none' }}>
             <span>🔀 Xáo trộn thứ tự các đáp án A, B, C, D</span>
             <input
               type="checkbox"
               checked={shuffleOptions}
               onChange={(e) => setShuffleOptions(e.target.checked)}
-              className="w-4 h-4 accent-red-700"
+              style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
             />
-          </label>
-
-          <button
-            onClick={onStartCustom}
-            disabled={subject.question_count === 0}
-            className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-50 text-white font-semibold text-sm cursor-pointer"
-          >
-            🚀 Bắt đầu làm bài
-          </button>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-4">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h3 className="font-bold text-base text-slate-900">📑 Phạm vi chuyên đề</h3>
-              <button
-                onClick={toggleAllChapters}
-                className="px-2.5 py-1 rounded-lg border border-slate-200 text-xs font-semibold hover:bg-slate-50 cursor-pointer"
-              >
-                Chọn / Bỏ tất cả
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-              {subject.chapters.map((ch) => (
-                <label
-                  key={ch.chapter}
-                  className="flex items-center justify-between px-3 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer text-sm"
-                >
-                  <span className="flex items-center gap-2.5 font-medium text-slate-800">
-                    <input
-                      type="checkbox"
-                      checked={selectedChapters.includes(ch.chapter)}
-                      onChange={() => toggleChapter(ch.chapter)}
-                      className="w-4 h-4 accent-red-700"
-                    />
-                    {ch.chapter}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600">
-                    {ch.count} câu
-                  </span>
-                </label>
-              ))}
-            </div>
           </div>
 
-          <p className="text-xs text-slate-500">
-            💡 <strong>Mẹo phím tắt:</strong> Nhấn phím <code>1-4</code> hoặc <code>A-D</code> chọn đáp án;{' '}
-            <code>←</code> / <code>→</code> chuyển câu; <code>F</code> cắm cờ đánh dấu.
+          <div style={{ marginTop: 20, display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+            <button
+              onClick={onStartCustom}
+              disabled={subject.question_count === 0}
+              className="btn btn-primary btn-lg"
+              style={{ flex: 1 }}
+            >
+              🚀 Bắt đầu làm bài
+            </button>
+          </div>
+        </div>
+
+        <div className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
+            <div className="card-title" style={{ marginBottom: 0 }}>📑 Phạm vi chuyên đề</div>
+            <button
+              onClick={toggleAllChapters}
+              className="btn btn-outline"
+              style={{ padding: '5px 10px', fontSize: '0.8rem' }}
+            >
+              Chọn / Bỏ tất cả
+            </button>
+          </div>
+
+          <div className="chapter-list">
+            {subject.chapters.map((ch) => (
+              <div key={ch.chapter} className="chapter-item">
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={selectedChapters.includes(ch.chapter)}
+                    onChange={() => toggleChapter(ch.chapter)}
+                  />
+                  <span>{ch.chapter}</span>
+                </label>
+                <span className="badge badge-gray">{ch.count} câu</span>
+              </div>
+            ))}
+          </div>
+
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginTop: 14 }}>
+            💡 <strong>Mẹo phím tắt khi thi:</strong> Nhấn phím <code>1-4</code> hoặc <code>A-D</code> để chọn đáp án; phím mũi tên <code>←</code> / <code>→</code> để chuyển câu; phím <code>F</code> để cắm cờ đánh dấu.
           </p>
         </div>
       </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Plus, Trash2, Eye, EyeOff, Edit3 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { SubjectCatalogItem } from '@/types/quiz';
 
@@ -25,7 +24,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [slug, setSlug] = useState('');
-  const [icon, setIcon] = useState('📘');
+  const [icon, setIcon] = useState('📚');
   const [description, setDescription] = useState('');
   const [isPublished, setIsPublished] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -35,7 +34,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
     setEditingId(null);
     setTitle('');
     setSlug('');
-    setIcon('📘');
+    setIcon('📚');
     setDescription('');
     setIsPublished(true);
     setError('');
@@ -110,21 +109,21 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
   }
 
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-6">
-      <form onSubmit={handleSave} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-4">
-        <h3 className="font-bold text-slate-900">
+    <div className="config-grid">
+      <form onSubmit={handleSave} className="card">
+        <div className="card-title">
           {editingId ? '✏️ Chỉnh sửa môn thi' : '➕ Thêm môn thi mới'}
-        </h3>
+        </div>
 
         {error && (
-          <div className="rounded-xl bg-red-50 border border-red-200 px-3 py-2 text-xs text-red-700">
-            {error}
+          <div className="notice-banner notice-banner-primary" style={{ marginBottom: 14 }}>
+            ❌ {error}
           </div>
         )}
 
-        <div className="grid grid-cols-[1fr_80px] gap-3">
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Tên môn thi</label>
+        <div className="form-row" style={{ gridTemplateColumns: '1fr 90px' }}>
+          <div className="form-group">
+            <label className="form-label">Tên môn thi</label>
             <input
               required
               value={title}
@@ -133,113 +132,116 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
                 if (!editingId) setSlug(toSlug(e.target.value));
               }}
               placeholder="VD: Tư tưởng Hồ Chí Minh"
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              className="field-input"
             />
           </div>
-          <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Icon</label>
+          <div className="form-group">
+            <label className="form-label">Icon</label>
             <input
               value={icon}
               onChange={(e) => setIcon(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm text-center"
+              className="field-input"
+              style={{ textAlign: 'center' }}
             />
           </div>
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Đường dẫn (Slug)</label>
+        <div className="form-group">
+          <label className="form-label">Đường dẫn (Slug)</label>
           <input
             required
             value={slug}
             onChange={(e) => setSlug(e.target.value)}
             placeholder="tu-tuong-ho-chi-minh"
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+            className="field-input"
           />
         </div>
 
-        <div>
-          <label className="block text-xs font-semibold text-slate-700 mb-1">Mô tả</label>
+        <div className="form-group">
+          <label className="form-label">Mô tả</label>
           <textarea
             rows={3}
             value={description}
             onChange={(e) => setDescription(e.target.value)}
             placeholder="Mô tả ngắn về phạm vi kiến thức..."
-            className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+            className="field-input"
           />
         </div>
 
-        <label className="flex items-center gap-2 text-sm cursor-pointer">
+        <div className="toggle-row" style={{ borderBottom: 'none', marginBottom: 12 }}>
+          <span>👁️ Hiển thị công khai trên Trang chủ</span>
           <input
             type="checkbox"
             checked={isPublished}
             onChange={(e) => setIsPublished(e.target.checked)}
-            className="w-4 h-4 accent-red-700"
+            style={{ width: 18, height: 18, accentColor: 'var(--primary)' }}
           />
-          Hiển thị công khai trên Trang chủ
-        </label>
+        </div>
 
-        <div className="flex gap-2">
-          <button
-            type="submit"
-            disabled={saving}
-            className="flex-1 py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-sm font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            {saving ? 'Đang lưu...' : editingId ? 'Cập nhật môn' : 'Tạo môn mới'}
+        <div style={{ display: 'flex', gap: 10 }}>
+          <button type="submit" disabled={saving} className="btn btn-primary" style={{ flex: 1 }}>
+            {saving ? '⏳ Đang lưu...' : editingId ? '✅ Cập nhật môn' : '➕ Tạo môn mới'}
           </button>
           {editingId && (
-            <button
-              type="button"
-              onClick={resetForm}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer"
-            >
+            <button type="button" onClick={resetForm} className="btn btn-outline">
               Hủy
             </button>
           )}
         </div>
       </form>
 
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-        <h3 className="font-bold text-slate-900">Danh sách môn thi ({subjects.length})</h3>
-        <div className="space-y-2.5">
+      <div className="card">
+        <div className="card-title">📚 Danh sách môn thi ({subjects.length})</div>
+        <div className="chapter-list">
           {subjects.map((s) => (
-            <div
-              key={s.id}
-              className="rounded-xl border border-slate-200 p-3.5 flex flex-wrap items-center justify-between gap-3"
-            >
-              <div className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-lg bg-red-50 border border-red-200 flex items-center justify-center font-bold text-red-700">
+            <div key={s.id} className="chapter-item" style={{ cursor: 'default' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <span
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 8,
+                    background: 'var(--primary-light)',
+                    border: '1px solid var(--primary-border)',
+                    color: 'var(--primary)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontWeight: 800,
+                  }}
+                >
                   {s.icon}
                 </span>
                 <div>
-                  <div className="font-bold text-sm text-slate-900">{s.title}</div>
-                  <div className="text-xs text-slate-500">
+                  <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>{s.title}</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                     /{s.slug} • {s.question_count} câu • {s.material_count} tài liệu
                   </div>
                 </div>
               </div>
 
-              <div className="flex items-center gap-1.5">
+              <div style={{ display: 'flex', gap: 6 }}>
                 <button
                   onClick={() => togglePublish(s)}
-                  title={s.is_published ? 'Đang hiện (bấm để ẩn)' : 'Đang ẩn (bấm để hiện)'}
-                  className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                  className="btn btn-outline"
+                  style={{ padding: '5px 9px', fontSize: '0.78rem' }}
+                  title={s.is_published ? 'Đang hiện' : 'Đang ẩn'}
                 >
-                  {s.is_published ? <Eye className="w-4 h-4 text-emerald-700" /> : <EyeOff className="w-4 h-4 text-slate-400" />}
+                  {s.is_published ? '👁️ Hiện' : '🙈 Ẩn'}
                 </button>
                 <button
                   onClick={() => startEdit(s)}
-                  title="Sửa môn"
-                  className="p-2 rounded-lg border border-slate-200 hover:bg-slate-50 cursor-pointer"
+                  className="btn btn-outline"
+                  style={{ padding: '5px 9px', fontSize: '0.78rem' }}
                 >
-                  <Edit3 className="w-4 h-4 text-blue-700" />
+                  ✏️ Sửa
                 </button>
                 <button
                   onClick={() => handleDelete(s)}
-                  title="Xóa môn"
-                  className="p-2 rounded-lg border border-slate-200 hover:bg-red-50 cursor-pointer"
+                  className="btn btn-outline"
+                  style={{ padding: '5px 9px', fontSize: '0.78rem', color: 'var(--danger)' }}
                 >
-                  <Trash2 className="w-4 h-4 text-red-600" />
+                  🗑️
                 </button>
               </div>
             </div>

@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { FileUp, Plus, Trash2, CheckCircle2 } from 'lucide-react';
 import { parseDocxBuffer, type ParsedDocxQuestion } from '@/lib/docxParser';
 import { createClient } from '@/lib/supabase/client';
 import type { Difficulty, Question, SubjectCatalogItem } from '@/types/quiz';
@@ -17,14 +16,12 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
   const [loading, setLoading] = useState(false);
   const [statusMsg, setStatusMsg] = useState('');
 
-  // Single question form
   const [chapter, setChapter] = useState('Chương 1');
   const [questionText, setQuestionText] = useState('');
   const [opts, setOpts] = useState<[string, string, string, string]>(['', '', '', '']);
   const [correct, setCorrect] = useState(0);
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
 
-  // DOCX preview queue
   const [docxPreview, setDocxPreview] = useState<ParsedDocxQuestion[]>([]);
 
   const loadQuestions = useCallback(async (sid: string) => {
@@ -36,7 +33,7 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
       .select('*')
       .eq('subject_id', sid)
       .order('created_at', { ascending: false })
-      .limit(200);
+      .limit(100);
     setQuestions((data as Question[] | null) ?? []);
     setLoading(false);
   }, []);
@@ -64,7 +61,7 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
       difficulty,
     });
     if (error) {
-      setStatusMsg(`Lỗi: ${error.message}`);
+      setStatusMsg(`❌ Lỗi: ${error.message}`);
       return;
     }
     setQuestionText('');
@@ -83,7 +80,7 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
       setDocxPreview(parsed);
       setStatusMsg(`📄 Đã đọc được ${parsed.length} câu hỏi từ "${file.name}". Kiểm tra trước khi lưu.`);
     } catch (err) {
-      setStatusMsg(err instanceof Error ? err.message : 'Không đọc được file DOCX.');
+      setStatusMsg(err instanceof Error ? err.message : '❌ Không đọc được file DOCX.');
     }
   }
 
@@ -103,7 +100,7 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
     const { error } = await supabase.from('questions').insert(rows);
     setLoading(false);
     if (error) {
-      setStatusMsg(`Lỗi import: ${error.message}`);
+      setStatusMsg(`❌ Lỗi import: ${error.message}`);
       return;
     }
     setStatusMsg(`✅ Đã import thành công ${rows.length} câu hỏi!`);
@@ -118,14 +115,26 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center justify-between gap-4">
-        <div className="flex items-center gap-3">
-          <label className="text-sm font-bold text-slate-700">Chọn môn học:</label>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+      <div
+        className="card"
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          flexWrap: 'wrap',
+          gap: 14,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <label className="form-label" style={{ marginBottom: 0 }}>
+            Chọn môn học:
+          </label>
           <select
             value={subjectId}
             onChange={(e) => setSubjectId(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+            className="field-input"
+            style={{ width: 'auto', minWidth: 260 }}
           >
             {subjects.map((s) => (
               <option key={s.id} value={s.id}>
@@ -135,54 +144,50 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
           </select>
         </div>
 
-        <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-600 text-slate-950 font-semibold text-sm cursor-pointer">
-          <FileUp className="w-4 h-4" />
-          Import đề từ .DOCX (tô đỏ/in đậm)
+        <label className="btn btn-primary" style={{ cursor: 'pointer' }}>
+          📤 Import đề từ .DOCX (tô đỏ/in đậm)
           <input type="file" accept=".docx" onChange={handleDocxUpload} className="hidden" />
         </label>
       </div>
 
-      {statusMsg && (
-        <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-800">
-          {statusMsg}
-        </div>
-      )}
+      {statusMsg && <div className="notice-banner notice-banner-warn">{statusMsg}</div>}
 
       {docxPreview.length > 0 && (
-        <div className="rounded-2xl border-2 border-amber-400 bg-amber-50/50 p-5 space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h4 className="font-bold text-slate-900">
-              Xem trước câu hỏi từ DOCX ({docxPreview.length} câu)
-            </h4>
-            <div className="flex gap-2">
-              <button
-                onClick={commitDocxImport}
-                disabled={loading}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-sm font-semibold cursor-pointer"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                Lưu tất cả vào môn này
+        <div className="card" style={{ borderColor: 'var(--accent)', background: 'var(--accent-light)' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: 12,
+              marginBottom: 14,
+            }}
+          >
+            <div className="card-title" style={{ marginBottom: 0 }}>
+              🔍 Xem trước câu hỏi từ DOCX ({docxPreview.length} câu)
+            </div>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button onClick={commitDocxImport} disabled={loading} className="btn btn-success">
+                ✅ Lưu tất cả vào môn này
               </button>
-              <button
-                onClick={() => setDocxPreview([])}
-                className="px-3.5 py-2 rounded-xl border border-slate-300 bg-white text-sm font-semibold cursor-pointer"
-              >
+              <button onClick={() => setDocxPreview([])} className="btn btn-outline">
                 Hủy
               </button>
             </div>
           </div>
 
-          <div className="max-h-72 overflow-y-auto space-y-2">
+          <div style={{ maxHeight: 280, overflowY: 'auto' }}>
             {docxPreview.slice(0, 30).map((item, idx) => (
-              <div key={idx} className="rounded-xl border border-slate-200 bg-white p-3 text-xs space-y-1">
-                <div className="font-bold text-slate-900">
+              <div key={idx} className="bank-item">
+                <div style={{ fontWeight: 700, fontSize: '0.85rem', marginBottom: 6 }}>
                   #{idx + 1} [{item.chapter}] ({item.confidence}): {item.question}
                 </div>
-                <div className="grid grid-cols-2 gap-1 text-slate-600">
+                <div className="bank-opts">
                   {item.options.map((o, i) => (
-                    <span key={i} className={i === item.correct ? 'text-emerald-700 font-bold' : ''}>
-                      {['A', 'B', 'C', 'D'][i]}. {o}
-                    </span>
+                    <div key={i} className={`bank-opt ${i === item.correct ? 'is-ans' : ''}`}>
+                      <strong>{['A', 'B', 'C', 'D'][i]}.</strong> {o}
+                    </div>
                   ))}
                 </div>
               </div>
@@ -191,25 +196,25 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_1.3fr] gap-6">
-        <form onSubmit={handleAddQuestion} className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-          <h3 className="font-bold text-slate-900">➕ Thêm câu hỏi lẻ</h3>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold mb-1">Chương / Chuyên đề</label>
+      <div className="config-grid">
+        <form onSubmit={handleAddQuestion} className="card">
+          <div className="card-title">➕ Thêm câu hỏi lẻ</div>
+          <div className="form-row">
+            <div className="form-group">
+              <label className="form-label">Chương / Chuyên đề</label>
               <input
                 required
                 value={chapter}
                 onChange={(e) => setChapter(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+                className="field-input"
               />
             </div>
-            <div>
-              <label className="block text-xs font-semibold mb-1">Độ khó</label>
+            <div className="form-group">
+              <label className="form-label">Độ khó</label>
               <select
                 value={difficulty}
                 onChange={(e) => setDifficulty(e.target.value as Difficulty)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
+                className="field-input"
               >
                 <option value="easy">Dễ</option>
                 <option value="medium">Trung bình</option>
@@ -218,80 +223,80 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
             </div>
           </div>
 
-          <div>
-            <label className="block text-xs font-semibold mb-1">Nội dung câu hỏi</label>
+          <div className="form-group">
+            <label className="form-label">Nội dung câu hỏi</label>
             <textarea
               required
               rows={2}
               value={questionText}
               onChange={(e) => setQuestionText(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
+              className="field-input"
             />
           </div>
 
-          <div className="space-y-2">
-            {['A', 'B', 'C', 'D'].map((letter, idx) => (
-              <div key={letter} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="correctOpt"
-                  checked={correct === idx}
-                  onChange={() => setCorrect(idx)}
-                  className="accent-emerald-700"
-                  title="Chọn đáp án đúng"
-                />
-                <input
-                  required
-                  value={opts[idx]}
-                  onChange={(e) => {
-                    const next = [...opts] as [string, string, string, string];
-                    next[idx] = e.target.value;
-                    setOpts(next);
-                  }}
-                  placeholder={`Đáp án ${letter}`}
-                  className="flex-1 px-3 py-1.5 rounded-xl border border-slate-200 text-sm"
-                />
-              </div>
-            ))}
+          <div className="form-group">
+            <label className="form-label">Các đáp án (tích chọn đáp án đúng)</label>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {['A', 'B', 'C', 'D'].map((letter, idx) => (
+                <div key={letter} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <input
+                    type="radio"
+                    name="correctOpt"
+                    checked={correct === idx}
+                    onChange={() => setCorrect(idx)}
+                    style={{ accentColor: 'var(--success)' }}
+                  />
+                  <input
+                    required
+                    value={opts[idx]}
+                    onChange={(e) => {
+                      const next = [...opts] as [string, string, string, string];
+                      next[idx] = e.target.value;
+                      setOpts(next);
+                    }}
+                    placeholder={`Đáp án ${letter}`}
+                    className="field-input"
+                  />
+                </div>
+              ))}
+            </div>
           </div>
 
-          <button
-            type="submit"
-            className="w-full py-2.5 rounded-xl bg-red-700 hover:bg-red-800 text-white font-semibold text-sm inline-flex items-center justify-center gap-1.5 cursor-pointer"
-          >
-            <Plus className="w-4 h-4" />
-            Thêm câu hỏi
+          <button type="submit" className="btn btn-primary" style={{ width: '100%' }}>
+            ➕ Thêm câu hỏi
           </button>
         </form>
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
-          <h3 className="font-bold text-slate-900">
-            Câu hỏi trong môn ({questions.length}{questions.length === 200 ? '+' : ''})
-          </h3>
+        <div className="card">
+          <div className="card-title">
+            📚 Câu hỏi gần đây ({questions.length}
+            {questions.length === 100 ? '+' : ''})
+          </div>
           {loading ? (
-            <p className="text-sm text-slate-500">Đang tải...</p>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>Đang tải...</p>
           ) : (
-            <div className="space-y-2 max-h-[520px] overflow-y-auto pr-1">
+            <div style={{ maxHeight: 500, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
               {questions.map((q) => (
                 <div
                   key={q.id}
-                  className="rounded-xl border border-slate-200 p-3 flex items-start justify-between gap-3 text-sm"
+                  className="bank-item"
+                  style={{ marginBottom: 0, display: 'flex', justifyContent: 'space-between', gap: 12 }}
                 >
                   <div>
-                    <div className="text-xs text-slate-500 mb-0.5">
+                    <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginBottom: 4 }}>
                       {q.chapter} • {q.difficulty}
                     </div>
-                    <div className="font-semibold text-slate-900">{q.question}</div>
-                    <div className="text-xs text-emerald-700 mt-1">
-                      Đúng: {q.options[q.correct]}
+                    <div style={{ fontWeight: 600, fontSize: '0.9rem' }}>{q.question}</div>
+                    <div style={{ fontSize: '0.82rem', color: 'var(--success)', marginTop: 4, fontWeight: 600 }}>
+                      ✅ {q.options[q.correct]}
                     </div>
                   </div>
                   <button
                     onClick={() => deleteQuestion(q.id)}
-                    className="p-1.5 rounded-lg border border-slate-200 hover:bg-red-50 shrink-0 cursor-pointer"
-                    title="Xóa câu hỏi"
+                    className="btn btn-outline"
+                    style={{ padding: '6px 10px', color: 'var(--danger)', height: 'fit-content' }}
                   >
-                    <Trash2 className="w-4 h-4 text-red-600" />
+                    🗑️
                   </button>
                 </div>
               ))}

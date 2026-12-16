@@ -4,9 +4,9 @@ import { Navbar } from '@/components/Navbar';
 import { getCurrentUserProfile } from '@/lib/supabase/server';
 
 export const metadata: Metadata = {
-  title: 'Luyện Thi Trắc Nghiệm - Nền tảng ôn thi đa môn',
+  title: 'Ôn Thi Trắc Nghiệm - Hệ thống Luyện đề Đa môn',
   description:
-    'Hệ thống luyện đề trắc nghiệm đa môn thông minh: đề thi phân tầng Dễ đến Khó, tra cứu ngân hàng câu hỏi và quản lý tài liệu.',
+    'Ngân hàng câu hỏi chuẩn hóa • Đề thi phân tầng Dễ → Khó',
 };
 
 export default async function RootLayout({
@@ -18,14 +18,11 @@ export default async function RootLayout({
 
   return (
     <html lang="vi">
-      <body className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      <body style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
         <Navbar profile={profile} />
-        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <main className="container" style={{ flex: 1 }}>
           {children}
         </main>
-        <footer className="border-t border-slate-200 bg-white py-5 text-center text-xs text-slate-500">
-          Nền tảng Luyện Thi Trắc Nghiệm Đa Môn • Dữ liệu ôn tập chuẩn hóa
-        </footer>
       </body>
     </html>
   );

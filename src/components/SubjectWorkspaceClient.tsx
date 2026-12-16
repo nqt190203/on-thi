@@ -2,7 +2,6 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, Library } from 'lucide-react';
 import {
   buildExamQuestions,
   gradeExam,
@@ -56,7 +55,6 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
 
-  // Refs avoid tearing down setInterval and keydown listeners on every 1-second tick
   const latestStateRef = useRef({
     examQuestions,
     userAnswers,
@@ -221,83 +219,83 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
     launchExam(rebuilt, Math.max(5, Math.ceil(rebuilt.length * 1.2)));
   }
 
+  const headerBar = (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'space-between',
+        flexWrap: 'wrap',
+        gap: 12,
+        marginBottom: 20,
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 10,
+            background: 'var(--primary-light)',
+            border: '1px solid var(--primary-border)',
+            color: 'var(--primary)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            fontSize: 20,
+            fontWeight: 800,
+          }}
+        >
+          {subject.icon}
+        </div>
+        <div>
+          <h2 style={{ fontSize: '1.2rem', fontWeight: 800, color: 'var(--text)' }}>
+            {subject.title}
+          </h2>
+          <p style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>
+            {profile
+              ? `${questions.length} câu hỏi • ${materials.length} tài liệu ôn tập`
+              : `${subject.question_count} câu hỏi • Chế độ Làm thử dành cho Khách`}
+          </p>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+        {profile && (
+          <>
+            <button
+              onClick={() => setTab('exam')}
+              className={`btn ${tab === 'exam' ? 'btn-primary' : 'btn-outline'}`}
+            >
+              📝 Phòng thi
+            </button>
+            <button
+              onClick={() => setTab('bank')}
+              className={`btn ${tab === 'bank' ? 'btn-primary' : 'btn-outline'}`}
+            >
+              📚 Tra cứu ngân hàng đề ({questions.length})
+            </button>
+          </>
+        )}
+        <Link href="/" className="btn btn-outline">
+          ← Môn khác
+        </Link>
+      </div>
+    </div>
+  );
+
   if (!profile) {
     return (
-      <div className="space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <span className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-center text-xl font-extrabold">
-              {subject.icon}
-            </span>
-            <div>
-              <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">{subject.title}</h1>
-              <p className="text-xs sm:text-sm text-slate-500">
-                {subject.question_count} câu hỏi • Chế độ Làm thử dành cho Khách
-              </p>
-            </div>
-          </div>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Trang chủ
-          </Link>
-        </div>
-
+      <div>
+        {headerBar}
         <GuestTrialView subject={subject} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <span className="w-11 h-11 rounded-xl bg-red-50 border border-red-200 text-red-700 flex items-center justify-center text-xl font-extrabold">
-            {subject.icon}
-          </span>
-          <div>
-            <h1 className="text-xl sm:text-2xl font-extrabold text-slate-900">{subject.title}</h1>
-            <p className="text-xs sm:text-sm text-slate-500">
-              {questions.length} câu hỏi • {materials.length} tài liệu ôn tập
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          <button
-            onClick={() => setTab('exam')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold border cursor-pointer ${
-              tab === 'exam'
-                ? 'bg-red-700 text-white border-red-700'
-                : 'bg-white text-slate-700 border-slate-200'
-            }`}
-          >
-            <BookOpen className="w-4 h-4" />
-            Phòng thi
-          </button>
-          <button
-            onClick={() => setTab('bank')}
-            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm font-semibold border cursor-pointer ${
-              tab === 'bank'
-                ? 'bg-red-700 text-white border-red-700'
-                : 'bg-white text-slate-700 border-slate-200'
-            }`}
-          >
-            <Library className="w-4 h-4" />
-            Ngân hàng & Tài liệu
-          </button>
-          <Link
-            href="/"
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-semibold"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Môn khác
-          </Link>
-        </div>
-      </div>
-
+    <div>
+      {headerBar}
       {tab === 'bank' ? (
         <BankAndMaterialsView questions={questions} materials={materials} chapters={allChapters} />
       ) : view === 'setup' ? (
