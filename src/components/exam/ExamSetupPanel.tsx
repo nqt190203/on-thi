@@ -57,12 +57,12 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-stretch">
         {/* CARD 1: THI THỬ TIÊU CHUẨN */}
         <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
-          <div className="absolute top-0 right-0 bg-red-700 text-white text-[11px] font-bold tracking-wide uppercase px-3.5 py-1 rounded-bl-xl">
+          <div className="absolute top-0 right-0 bg-[#b91c1c] text-white text-[11px] font-bold tracking-wide uppercase px-3.5 py-1 rounded-bl-xl">
             KHUYÊN DÙNG
           </div>
 
           <div className="space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 text-[#b91c1c] flex items-center justify-center">
               <GraduationCap className="w-5 h-5" />
             </div>
 
@@ -75,19 +75,19 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
 
             <div className="space-y-2.5 text-sm text-slate-700 pt-1">
               <div className="flex items-center gap-2.5">
-                <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
+                <CheckCircle2 className="w-4 h-4 text-[#b91c1c] shrink-0" />
                 <span>
                   <strong>{stdCount} câu hỏi</strong> ngẫu nhiên toàn bộ chương trình
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <Clock className="w-4 h-4 text-red-600 shrink-0" />
+                <Clock className="w-4 h-4 text-[#b91c1c] shrink-0" />
                 <span>
                   Thời gian làm bài: <strong>60 phút</strong>
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
-                <Layers className="w-4 h-4 text-red-600 shrink-0" />
+                <Layers className="w-4 h-4 text-[#b91c1c] shrink-0" />
                 <span>
                   Phân tầng: <strong>40% Dễ - 40% TB - 20% Khó</strong>
                 </span>
@@ -123,7 +123,7 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                 shuffleOptions: true,
               })
             }
-            className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
             <span>Bắt đầu Thi thử ({stdCount} câu)</span>
             <ArrowRight className="w-4 h-4" />
@@ -133,7 +133,7 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
         {/* CARD 2: ÔN TẬP NHANH (TỨC THÌ) */}
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-amber-50 border border-amber-100 text-amber-700 flex items-center justify-center">
               <Zap className="w-5 h-5 fill-current" />
             </div>
 
@@ -214,7 +214,7 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                 shuffleOptions: true,
               })
             }
-            className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-[#d97706] hover:bg-[#b45309] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
             <span>Luyện tập ngay</span>
             <Play className="w-4 h-4 fill-current" />

@@ -172,25 +172,25 @@ export function GuestTrialView({ subject }: Props) {
           <button
             onClick={startTrial}
             disabled={loading || subject.question_count === 0}
-            className="w-full py-3 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
+            className="w-full py-3 px-4 rounded-xl bg-[#d97706] hover:bg-[#b45309] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>{loading ? 'Đang tạo đề làm thử...' : `Bắt đầu làm thử ${trialCount} câu`}</span>
           </button>
         </div>
 
-        <div className="rounded-2xl border border-rose-200 bg-rose-50/70 shadow-sm p-6 flex flex-col justify-between gap-5">
+        <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">
-            <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+            <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 text-[#b91c1c] flex items-center justify-center">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-extrabold text-rose-950">Mở khóa toàn bộ môn học</h3>
-              <p className="text-sm text-rose-900 mt-1">
+              <h3 className="text-lg font-extrabold text-slate-900">Mở khóa toàn bộ môn học</h3>
+              <p className="text-sm text-slate-600 mt-1">
                 Đăng ký tài khoản miễn phí để sử dụng đầy đủ 3 chế độ luyện đề &amp; tra cứu:
               </p>
             </div>
-            <ul className="space-y-2 text-sm text-rose-950">
+            <ul className="space-y-2 text-sm text-slate-700">
               {[
                 `Thi thử full ${subject.question_count} câu hỏi phân tầng Dễ → Khó`,
                 'Xem chi tiết đáp án đúng/sai & làm lại các câu sai',
@@ -198,7 +198,7 @@ export function GuestTrialView({ subject }: Props) {
                 'Lưu lịch sử & biểu đồ phân tích theo chương',
               ].map((line) => (
                 <li key={line} className="flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-red-600 shrink-0" />
+                  <CheckCircle2 className="w-4 h-4 text-[#b91c1c] shrink-0" />
                   <span>{line}</span>
                 </li>
               ))}
@@ -207,7 +207,7 @@ export function GuestTrialView({ subject }: Props) {
 
           <Link
             href={`/auth?next=/subjects/${subject.slug}`}
-            className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm flex items-center justify-center gap-2 transition shadow-sm"
+            className="w-full py-3 px-4 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm"
           >
             <LogIn className="w-4 h-4" />
             <span>Đăng nhập / Đăng ký ngay</span>
