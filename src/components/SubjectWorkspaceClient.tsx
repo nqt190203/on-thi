@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, BookOpen, Library } from 'lucide-react';
 import {
@@ -56,9 +56,31 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
 
+  // Refs avoid tearing down setInterval and keydown listeners on every 1-second tick
+  const latestStateRef = useRef({
+    examQuestions,
+    userAnswers,
+    secondsRemaining,
+    totalSecondsAllocated,
+    selectedMode,
+  });
+  latestStateRef.current = {
+    examQuestions,
+    userAnswers,
+    secondsRemaining,
+    totalSecondsAllocated,
+    selectedMode,
+  };
+
   const submitExam = useCallback(async () => {
+    const snap = latestStateRef.current;
     setIsSubmitted(true);
-    const res = gradeExam(examQuestions, userAnswers, totalSecondsAllocated, secondsRemaining);
+    const res = gradeExam(
+      snap.examQuestions,
+      snap.userAnswers,
+      snap.totalSecondsAllocated,
+      snap.secondsRemaining
+    );
     setGradeResult(res);
     setView('result');
 
@@ -68,7 +90,7 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
         await supabase.from('exam_attempts').insert({
           user_id: profile.id,
           subject_id: subject.id,
-          mode: selectedMode,
+          mode: snap.selectedMode,
           total_questions: res.total,
           correct_count: res.correctCount,
           score_10: Number(res.score10),
@@ -78,7 +100,7 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
         // Keep grading responsive even if attempt log insert fails
       }
     }
-  }, [examQuestions, profile, secondsRemaining, selectedMode, subject.id, totalSecondsAllocated, userAnswers]);
+  }, [profile, subject.id]);
 
   useEffect(() => {
     if (view !== 'running' || isSubmitted) return;
@@ -94,6 +116,48 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
     }, 1000);
     return () => clearInterval(timer);
   }, [view, isSubmitted, submitExam]);
+
+  const handleSelectOption = useCallback(
+    (optIdx: number) => {
+      if (isSubmitted) return;
+      setUserAnswers((prev) => {
+        if (selectedMode === 'practice' && prev[currentIdx] !== null) return prev;
+        const next = [...prev];
+        next[currentIdx] = optIdx;
+        return next;
+      });
+    },
+    [currentIdx, isSubmitted, selectedMode]
+  );
+
+  const handleClearChoice = useCallback(() => {
+    if (isSubmitted) return;
+    setUserAnswers((prev) => {
+      const next = [...prev];
+      next[currentIdx] = null;
+      return next;
+    });
+  }, [currentIdx, isSubmitted]);
+
+  const handleToggleFlag = useCallback(() => {
+    setFlaggedSet((prev) => {
+      const next = new Set(prev);
+      if (next.has(currentIdx)) next.delete(currentIdx);
+      else next.add(currentIdx);
+      return next;
+    });
+  }, [currentIdx]);
+
+  const handleConfirmSubmit = useCallback(() => {
+    const unanswered = userAnswers.filter((a) => a === null).length;
+    const msg =
+      unanswered > 0
+        ? `Bạn còn ${unanswered} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài không?`
+        : 'Bạn đã hoàn thành tất cả câu hỏi. Xác nhận nộp bài và xem điểm?';
+    if (confirm(msg)) void submitExam();
+  }, [submitExam, userAnswers]);
+
+  const handleBackToResult = useCallback(() => setView('result'), []);
 
   function launchExam(built: ExamQuestion[], mins: number) {
     setExamQuestions(built);
@@ -275,40 +339,11 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
           secondsRemaining={secondsRemaining}
           isSubmitted={isSubmitted}
           selectedMode={selectedMode}
-          onSelectOption={(optIdx) => {
-            if (isSubmitted) return;
-            if (selectedMode === 'practice' && userAnswers[currentIdx] !== null) return;
-            setUserAnswers((prev) => {
-              const next = [...prev];
-              next[currentIdx] = optIdx;
-              return next;
-            });
-          }}
-          onClearChoice={() => {
-            if (isSubmitted) return;
-            setUserAnswers((prev) => {
-              const next = [...prev];
-              next[currentIdx] = null;
-              return next;
-            });
-          }}
-          onToggleFlag={() =>
-            setFlaggedSet((prev) => {
-              const next = new Set(prev);
-              if (next.has(currentIdx)) next.delete(currentIdx);
-              else next.add(currentIdx);
-              return next;
-            })
-          }
-          onConfirmSubmit={() => {
-            const unanswered = userAnswers.filter((a) => a === null).length;
-            const msg =
-              unanswered > 0
-                ? `Bạn còn ${unanswered} câu chưa trả lời. Bạn có chắc chắn muốn nộp bài không?`
-                : 'Bạn đã hoàn thành tất cả câu hỏi. Xác nhận nộp bài và xem điểm?';
-            if (confirm(msg)) void submitExam();
-          }}
-          onBackToResult={() => setView('result')}
+          onSelectOption={handleSelectOption}
+          onClearChoice={handleClearChoice}
+          onToggleFlag={handleToggleFlag}
+          onConfirmSubmit={handleConfirmSubmit}
+          onBackToResult={handleBackToResult}
         />
       ) : (
         gradeResult && (

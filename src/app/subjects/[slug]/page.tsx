@@ -13,7 +13,12 @@ export default async function SubjectPage({
   const { slug } = await params;
   const { profile } = await getCurrentUserProfile();
   const isActiveMember = Boolean(profile && profile.is_active);
-  const { subject, questions, materials } = await fetchSubjectDetails(slug, isActiveMember);
+  const isAdmin = Boolean(profile?.role === 'admin' && profile.is_active);
+  const { subject, questions, materials } = await fetchSubjectDetails(
+    slug,
+    isActiveMember,
+    isAdmin
+  );
 
   if (!subject) {
     notFound();

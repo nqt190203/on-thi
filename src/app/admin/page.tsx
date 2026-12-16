@@ -14,7 +14,7 @@ export default async function AdminPage() {
     redirect('/');
   }
 
-  const { subjects } = await fetchSubjectCatalog();
+  const { subjects } = await fetchSubjectCatalog(true);
 
   return <AdminDashboardClient initialSubjects={subjects} profile={profile} />;
 }

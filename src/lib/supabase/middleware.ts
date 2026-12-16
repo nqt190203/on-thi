@@ -12,6 +12,25 @@ export async function updateSession(request: NextRequest) {
     return supabaseResponse;
   }
 
+  const pathname = request.nextUrl.pathname;
+  const hasAuthCookie = request.cookies
+    .getAll()
+    .some((c) => c.name.startsWith('sb-') && c.name.includes('auth-token'));
+
+  const isProtected = pathname.startsWith('/admin') || pathname.startsWith('/history');
+
+  // Skip remote auth round-trip for anonymous guests on public routes
+  if (!hasAuthCookie && !isProtected) {
+    return supabaseResponse;
+  }
+
+  if (!hasAuthCookie && isProtected) {
+    const loginUrl = request.nextUrl.clone();
+    loginUrl.pathname = '/auth';
+    loginUrl.searchParams.set('next', pathname);
+    return NextResponse.redirect(loginUrl);
+  }
+
   const supabase = createServerClient(url, key, {
     cookies: {
       getAll() {
@@ -30,8 +49,6 @@ export async function updateSession(request: NextRequest) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-
-  const pathname = request.nextUrl.pathname;
 
   if (pathname.startsWith('/history') && !user) {
     const loginUrl = request.nextUrl.clone();

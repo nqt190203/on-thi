@@ -20,7 +20,10 @@ export function AdminDashboardClient({ initialSubjects, profile }: Props) {
 
   async function refreshCatalog() {
     const supabase = createClient();
-    const { data } = await supabase.rpc('get_subject_catalog');
+    const [{ data }] = await Promise.all([
+      supabase.rpc('get_subject_catalog'),
+      fetch('/api/admin/revalidate', { method: 'POST' }).catch(() => null),
+    ]);
     if (Array.isArray(data)) {
       setSubjects(data as SubjectCatalogItem[]);
     }

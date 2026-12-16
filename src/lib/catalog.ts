@@ -1,5 +1,7 @@
+import { createClient as createSupabaseClient } from '@supabase/supabase-js';
+import { unstable_cache } from 'next/cache';
 import rawSeedQuestions from '@/data/questions.json';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServerSupabase, hasSupabaseEnv } from '@/lib/supabase/server';
 import type { ChapterStat, MaterialItem, Question, SubjectCatalogItem } from '@/types/quiz';
 
 const FALLBACK_SUBJECT_ID = '00000000-0000-0000-0000-000000000001';
@@ -54,21 +56,8 @@ export function getFallbackMaterials(): MaterialItem[] {
   ];
 }
 
-export async function fetchSubjectCatalog(): Promise<{
-  subjects: SubjectCatalogItem[];
-  usingFallback: boolean;
-}> {
-  const supabase = await createServerSupabase();
-  if (!supabase) {
-    return { subjects: [getFallbackCatalogItem()], usingFallback: true };
-  }
-
-  const { data, error } = await supabase.rpc('get_subject_catalog');
-  if (error || !data || data.length === 0) {
-    return { subjects: [getFallbackCatalogItem()], usingFallback: true };
-  }
-
-  const subjects: SubjectCatalogItem[] = (data as Array<Record<string, unknown>>).map((row) => ({
+function mapCatalogRows(data: Array<Record<string, unknown>>): SubjectCatalogItem[] {
+  return data.map((row) => ({
     id: String(row.id),
     slug: String(row.slug),
     title: String(row.title),
@@ -82,20 +71,66 @@ export async function fetchSubjectCatalog(): Promise<{
     material_count: Number(row.material_count ?? 0),
     chapters: Array.isArray(row.chapters) ? (row.chapters as ChapterStat[]) : [],
   }));
+}
 
-  return { subjects, usingFallback: false };
+// Cached public catalog (30s TTL) so page transitions do not wait on heavy Postgres aggregation
+const fetchCachedPublicCatalog = unstable_cache(
+  async (): Promise<{ subjects: SubjectCatalogItem[]; usingFallback: boolean }> => {
+    if (!hasSupabaseEnv()) {
+      return { subjects: [getFallbackCatalogItem()], usingFallback: true };
+    }
+    const anon = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { data, error } = await anon.rpc('get_subject_catalog');
+    if (error || !data || data.length === 0) {
+      return { subjects: [getFallbackCatalogItem()], usingFallback: true };
+    }
+    return {
+      subjects: mapCatalogRows(data as Array<Record<string, unknown>>),
+      usingFallback: false,
+    };
+  },
+  ['public-subject-catalog-v1'],
+  { revalidate: 30, tags: ['subject-catalog'] }
+);
+
+export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promise<{
+  subjects: SubjectCatalogItem[];
+  usingFallback: boolean;
+}> {
+  if (!includeHiddenForAdmin) {
+    return fetchCachedPublicCatalog();
+  }
+
+  const supabase = await createServerSupabase();
+  if (!supabase) {
+    return { subjects: [getFallbackCatalogItem()], usingFallback: true };
+  }
+
+  const { data, error } = await supabase.rpc('get_subject_catalog');
+  if (error || !data || data.length === 0) {
+    return { subjects: [getFallbackCatalogItem()], usingFallback: true };
+  }
+
+  return {
+    subjects: mapCatalogRows(data as Array<Record<string, unknown>>),
+    usingFallback: false,
+  };
 }
 
 export async function fetchSubjectDetails(
   slug: string,
-  isAuthenticated: boolean
+  isAuthenticated: boolean,
+  isAdmin = false
 ): Promise<{
   subject: SubjectCatalogItem | null;
   questions: Question[];
   materials: MaterialItem[];
   usingFallback: boolean;
 }> {
-  const { subjects, usingFallback } = await fetchSubjectCatalog();
+  const { subjects, usingFallback } = await fetchSubjectCatalog(isAdmin);
   const subject = subjects.find((s) => s.slug === slug) ?? null;
 
   if (!subject) {

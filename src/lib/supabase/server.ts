@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { createServerClient, type CookieOptions } from '@supabase/ssr';
 import { cookies } from 'next/headers';
 import type { Profile } from '@/types/quiz';
@@ -38,10 +39,11 @@ export async function createServerSupabase() {
   });
 }
 
-export async function getCurrentUserProfile(): Promise<{
+// Deduplicated per-request via React cache() so RootLayout and Page do not double-fetch
+export const getCurrentUserProfile = cache(async (): Promise<{
   userId: string | null;
   profile: Profile | null;
-}> {
+}> => {
   const supabase = await createServerSupabase();
   if (!supabase) return { userId: null, profile: null };
 
@@ -60,4 +62,4 @@ export async function getCurrentUserProfile(): Promise<{
     userId: user.id,
     profile: (profile as Profile | null) ?? null,
   };
-}
+});

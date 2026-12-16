@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useDeferredValue, useMemo, useState } from 'react';
 import { FileText, ExternalLink, Search } from 'lucide-react';
 import { DIFF_LABELS, filterQuestionBank } from '@/lib/examEngine';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
@@ -12,21 +12,27 @@ interface Props {
   chapters: string[];
 }
 
+const PAGE_SIZE = 30;
+
 export function BankAndMaterialsView({ questions, materials, chapters }: Props) {
   const [subTab, setSubTab] = useState<'bank' | 'materials'>('bank');
   const [keyword, setKeyword] = useState('');
+  const deferredKeyword = useDeferredValue(keyword);
   const [chapterFilter, setChapterFilter] = useState('ALL');
   const [diffFilter, setDiffFilter] = useState('ALL');
+  const [visibleLimit, setVisibleLimit] = useState(PAGE_SIZE);
 
   const filtered = useMemo(
     () =>
       filterQuestionBank(questions, {
-        keyword,
+        keyword: deferredKeyword,
         chapter: chapterFilter,
         difficulty: diffFilter,
       }),
-    [questions, keyword, chapterFilter, diffFilter]
+    [questions, deferredKeyword, chapterFilter, diffFilter]
   );
+
+  const visibleItems = useMemo(() => filtered.slice(0, visibleLimit), [filtered, visibleLimit]);
 
   async function openMaterial(m: MaterialItem) {
     if (m.file_url.startsWith('storage://') && isSupabaseConfigured()) {
@@ -77,14 +83,20 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
                 <input
                   type="text"
                   value={keyword}
-                  onChange={(e) => setKeyword(e.target.value)}
+                  onChange={(e) => {
+                    setKeyword(e.target.value);
+                    setVisibleLimit(PAGE_SIZE);
+                  }}
                   placeholder="Tìm từ khóa câu hỏi hoặc đáp án..."
                   className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-200 text-sm"
                 />
               </div>
               <select
                 value={chapterFilter}
-                onChange={(e) => setChapterFilter(e.target.value)}
+                onChange={(e) => {
+                  setChapterFilter(e.target.value);
+                  setVisibleLimit(PAGE_SIZE);
+                }}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
               >
                 <option value="ALL">Tất cả các chương</option>
@@ -96,7 +108,10 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
               </select>
               <select
                 value={diffFilter}
-                onChange={(e) => setDiffFilter(e.target.value)}
+                onChange={(e) => {
+                  setDiffFilter(e.target.value);
+                  setVisibleLimit(PAGE_SIZE);
+                }}
                 className="px-3 py-2 rounded-xl border border-slate-200 text-sm bg-white"
               >
                 <option value="ALL">Tất cả mức độ</option>
@@ -106,12 +121,12 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
               </select>
             </div>
             <div className="text-xs text-slate-500">
-              Hiển thị {filtered.length} / {questions.length} câu hỏi (Đáp án đúng được tô xanh)
+              Hiển thị {visibleItems.length} / {filtered.length} câu phù hợp (tổng {questions.length} câu — Đáp án đúng được tô xanh)
             </div>
           </div>
 
           <div className="space-y-3">
-            {filtered.map((q, i) => {
+            {visibleItems.map((q, i) => {
               const diff = DIFF_LABELS[q.difficulty];
               return (
                 <div key={q.id} className="rounded-2xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -145,6 +160,17 @@ export function BankAndMaterialsView({ questions, materials, chapters }: Props) 
               );
             })}
           </div>
+
+          {visibleLimit < filtered.length && (
+            <div className="text-center pt-2">
+              <button
+                onClick={() => setVisibleLimit((v) => v + PAGE_SIZE)}
+                className="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-sm font-semibold text-slate-800 cursor-pointer"
+              >
+                Xem thêm {Math.min(PAGE_SIZE, filtered.length - visibleLimit)} câu hỏi (còn {filtered.length - visibleLimit} câu)
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
