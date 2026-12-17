@@ -21,6 +21,7 @@ interface Props {
   currentIdx: number;
   setCurrentIdx: (idx: number) => void;
   secondsRemaining: number;
+  hasTimeLimit?: boolean;
   isSubmitted: boolean;
   selectedMode: 'exam' | 'practice' | 'custom';
   onSelectOption: (optIdx: number) => void;
@@ -43,6 +44,7 @@ export function ExamRunner({
   currentIdx,
   setCurrentIdx,
   secondsRemaining,
+  hasTimeLimit = true,
   isSubmitted,
   selectedMode,
   onSelectOption,
@@ -204,12 +206,14 @@ export function ExamRunner({
       </div>
 
       <aside className="sidebar-card">
-        <div className={`timer-box ${secondsRemaining <= 300 && !isSubmitted ? 'warning' : ''}`}>
-          <div className="timer-lbl">Thời gian còn lại</div>
-          <div className="timer-val">
-            {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+        {hasTimeLimit && (
+          <div className={`timer-box ${secondsRemaining <= 300 && !isSubmitted ? 'warning' : ''}`}>
+            <div className="timer-lbl">Thời gian còn lại</div>
+            <div className="timer-val">
+              {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
+            </div>
           </div>
-        </div>
+        )}
 
         <div className="flex justify-between text-xs font-semibold text-slate-700 mb-2.5">
           <span>Tiến độ làm bài</span>

@@ -125,7 +125,8 @@ export function gradeExam(
   examQuestions: ExamQuestion[],
   userAnswers: Array<number | null>,
   totalSecondsAllocated = 3600,
-  secondsRemaining = 0
+  secondsRemaining = 0,
+  elapsedSecondsOverride?: number
 ): GradeResult {
   let correctCount = 0;
   const diffStats: GradeResult['diffStats'] = {
@@ -149,7 +150,10 @@ export function gradeExam(
 
   const total = examQuestions.length || 1;
   const score10 = ((correctCount / total) * 10).toFixed(2);
-  const timeUsed = Math.max(0, totalSecondsAllocated - Math.max(0, secondsRemaining));
+  const timeUsed =
+    typeof elapsedSecondsOverride === 'number'
+      ? Math.max(0, Math.round(elapsedSecondsOverride))
+      : Math.max(0, totalSecondsAllocated - Math.max(0, secondsRemaining));
 
   return {
     correctCount,

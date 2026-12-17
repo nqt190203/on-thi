@@ -68,6 +68,8 @@ export function SubjectWorkspaceClient({
   const [currentIdx, setCurrentIdx] = useState(0);
   const [secondsRemaining, setSecondsRemaining] = useState(3600);
   const [totalSecondsAllocated, setTotalSecondsAllocated] = useState(3600);
+  const [hasTimeLimit, setHasTimeLimit] = useState(true);
+  const examStartedAtRef = useRef<number>(Date.now());
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
 
@@ -105,6 +107,7 @@ export function SubjectWorkspaceClient({
     userAnswers,
     secondsRemaining,
     totalSecondsAllocated,
+    hasTimeLimit,
     selectedMode,
     activeQuiz,
   });
@@ -113,6 +116,7 @@ export function SubjectWorkspaceClient({
     userAnswers,
     secondsRemaining,
     totalSecondsAllocated,
+    hasTimeLimit,
     selectedMode,
     activeQuiz,
   };
@@ -132,11 +136,15 @@ export function SubjectWorkspaceClient({
   const submitExam = useCallback(async () => {
     const snap = latestStateRef.current;
     setIsSubmitted(true);
+    const elapsedOverride = snap.hasTimeLimit
+      ? undefined
+      : Math.max(0, Math.round((Date.now() - examStartedAtRef.current) / 1000));
     const res = gradeExam(
       snap.examQuestions,
       snap.userAnswers,
       snap.totalSecondsAllocated,
-      snap.secondsRemaining
+      snap.secondsRemaining,
+      elapsedOverride
     );
     setGradeResult(res);
     setView('result');
@@ -172,7 +180,7 @@ export function SubjectWorkspaceClient({
   }, [profile, subject.id]);
 
   useEffect(() => {
-    if (view !== 'running' || isSubmitted) return;
+    if (view !== 'running' || isSubmitted || !hasTimeLimit) return;
     const timer = setInterval(() => {
       setSecondsRemaining((prev) => {
         if (prev <= 1) {
@@ -184,7 +192,7 @@ export function SubjectWorkspaceClient({
       });
     }, 1000);
     return () => clearInterval(timer);
-  }, [view, isSubmitted, submitExam]);
+  }, [view, isSubmitted, hasTimeLimit, submitExam]);
 
   const handleSelectOption = useCallback(
     (optIdx: number) => {
@@ -235,7 +243,10 @@ export function SubjectWorkspaceClient({
     setCurrentIdx(0);
     setIsSubmitted(false);
     setGradeResult(null);
-    const totalSec = Math.max(1, mins) * 60;
+    const timed = mins > 0;
+    setHasTimeLimit(timed);
+    examStartedAtRef.current = Date.now();
+    const totalSec = timed ? mins * 60 : 0;
     setTotalSecondsAllocated(totalSec);
     setSecondsRemaining(totalSec);
     setView('running');
@@ -304,7 +315,7 @@ export function SubjectWorkspaceClient({
         displayCorrect: finalOpts.findIndex((o) => o.isCorrect),
       };
     });
-    launchExam(rebuilt, Math.max(5, Math.ceil(rebuilt.length * 1.2)));
+    launchExam(rebuilt, 0);
   }
 
   const isInsideQuizSession = Boolean(
@@ -565,6 +576,7 @@ export function SubjectWorkspaceClient({
           currentIdx={currentIdx}
           setCurrentIdx={setCurrentIdx}
           secondsRemaining={secondsRemaining}
+          hasTimeLimit={hasTimeLimit}
           isSubmitted={isSubmitted}
           selectedMode={selectedMode}
           onSelectOption={handleSelectOption}
@@ -598,7 +610,11 @@ export function SubjectWorkspaceClient({
       <ConfirmModal
         open={Boolean(pendingStart)}
         title="Xác nhận sẵn sàng làm bài"
-        description="Bạn đã sẵn sàng bước vào phòng thi chưa? Bộ đếm thời gian sẽ bắt đầu ngay khi bạn xác nhận."
+        description={
+          pendingStart && pendingStart.payload.minutes > 0
+            ? 'Bạn đã sẵn sàng bước vào phòng thi chưa? Bộ đếm thời gian sẽ bắt đầu ngay khi bạn xác nhận.'
+            : 'Bạn đã sẵn sàng bắt đầu làm bài luyện tập chưa?'
+        }
         icon={<PlayCircle className="w-5 h-5" />}
         cancelLabel="Xem lại cấu hình"
         confirmLabel="Sẵn sàng, Bắt đầu ngay!"
@@ -617,9 +633,11 @@ export function SubjectWorkspaceClient({
               <span>
                 <strong>Số câu:</strong> {pendingStart.built.length} câu hỏi
               </span>
-              <span>
-                <strong>Thời gian:</strong> {pendingStart.payload.minutes} phút
-              </span>
+              {pendingStart.payload.minutes > 0 && (
+                <span>
+                  <strong>Thời gian:</strong> {pendingStart.payload.minutes} phút
+                </span>
+              )}
             </div>
           </div>
         )}

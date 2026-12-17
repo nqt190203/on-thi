@@ -58,14 +58,13 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
   // Card 3: Tùy chỉnh bộ đề thi
   const [custChapter, setCustChapter] = useState<string>('ALL');
   const [custPreset, setCustPreset] = useState<DiffPreset>('all_random');
-  const [custCombo, setCustCombo] = useState<string>('50-60');
+  const [custCount, setCustCount] = useState<number>(50);
   const [custShuffleQuestions, setCustShuffleQuestions] = useState<boolean>(true);
   const [custShuffleOptions, setCustShuffleOptions] = useState<boolean>(true);
 
   const disabled = quiz.question_count === 0;
   const showAllOption =
     quiz.question_count > 0 && ![10, 20, 30, 50].includes(quiz.question_count);
-  const allCustomMinutes = getPresetMinutes(quiz.question_count);
 
   return (
     <div className="space-y-6">
@@ -228,7 +227,7 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
                 mode: 'practice',
                 selectedChapters: pracChapter === 'ALL' ? allChapters : [pracChapter],
                 requestedCount: pracCount,
-                minutes: getPresetMinutes(pracCount),
+                minutes: 0,
                 orderMode: 'shuffle',
                 preset: pracPreset,
                 shuffleOptions: true,
@@ -251,7 +250,7 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
             <div>
               <h3 className="text-lg font-extrabold text-slate-900">Tùy chỉnh bộ đề thi</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Thiết kế đề kiểm tra theo từng chương, độ khó, thời gian và đảo đáp án.
+                Thiết kế bộ đề luyện tập theo từng chương, độ khó và đảo đáp án.
               </p>
             </div>
 
@@ -299,16 +298,16 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
                     Số lượng câu:
                   </label>
                   <select
-                    value={custCombo}
-                    onChange={(e) => setCustCombo(e.target.value)}
+                    value={custCount}
+                    onChange={(e) => setCustCount(Number(e.target.value))}
                     className="field-input"
                   >
-                    <option value="10-5">10 câu</option>
-                    <option value="20-10">20 câu</option>
-                    <option value="30-15">30 câu</option>
-                    <option value="50-60">50 câu</option>
+                    <option value={10}>10 câu</option>
+                    <option value={20}>20 câu</option>
+                    <option value={30}>30 câu</option>
+                    <option value={50}>50 câu</option>
                     {showAllOption && (
-                      <option value={`${quiz.question_count}-${allCustomMinutes}`}>
+                      <option value={quiz.question_count}>
                         Tất cả ({quiz.question_count} câu)
                       </option>
                     )}
@@ -344,14 +343,11 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
             type="button"
             disabled={disabled}
             onClick={() => {
-              const [cStr, mStr] = custCombo.split('-');
-              const requestedCount = Math.max(1, Number(cStr) || 50);
-              const minutes = Math.max(1, Number(mStr) || 60);
               onStartExam({
                 mode: 'custom',
                 selectedChapters: custChapter === 'ALL' ? allChapters : [custChapter],
-                requestedCount,
-                minutes,
+                requestedCount: Math.max(1, custCount),
+                minutes: 0,
                 orderMode: custShuffleQuestions ? 'shuffle' : 'chapter',
                 preset: custPreset,
                 shuffleOptions: custShuffleOptions,
