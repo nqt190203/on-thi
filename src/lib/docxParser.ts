@@ -81,6 +81,32 @@ export function parseDocumentXmlParagraphs(xml: string): StyledParagraph[] {
   return paragraphs;
 }
 
+function extractDifficultyAndCleanQuestion(rawQuestion: string): {
+  question: string;
+  difficulty: Difficulty;
+} {
+  let text = rawQuestion.trim();
+  let difficulty: Difficulty = 'medium';
+
+  const tagRegex =
+    /(?:^|\s)[\[(]\s*(Dễ|Easy|Trung\s*bình|TB|Medium|Khó|Hard)\s*[\])](?=\s|$|[.,;:?!])/gi;
+
+  const matches = [...text.matchAll(tagRegex)];
+  if (matches.length > 0) {
+    const rawTag = matches[0][1].toLowerCase().replace(/\s+/g, ' ').trim();
+    if (rawTag === 'dễ' || rawTag === 'easy') difficulty = 'easy';
+    else if (rawTag === 'khó' || rawTag === 'hard') difficulty = 'hard';
+    else difficulty = 'medium';
+
+    text = text.replace(tagRegex, ' ').replace(/\s{2,}/g, ' ').trim();
+  }
+
+  return {
+    question: stripStudyNotes(text),
+    difficulty,
+  };
+}
+
 export function extractQuestionsFromParagraphs(
   paragraphs: StyledParagraph[],
   defaultChapter = 'Nội dung nhập từ DOCX'
@@ -110,13 +136,15 @@ export function extractQuestionsFromParagraphs(
       confidence = 'fallback';
     }
 
+    const cleanedQ = extractDifficultyAndCleanQuestion(currentQ.question);
+
     results.push({
       chapter: currentChapter,
       section: 'Import DOCX',
-      question: stripStudyNotes(currentQ.question),
+      question: cleanedQ.question,
       options: currentQ.options.map((o) => o.text) as [string, string, string, string],
       correct: correctIdx,
-      difficulty: 'medium',
+      difficulty: cleanedQ.difficulty,
       confidence,
     });
   };

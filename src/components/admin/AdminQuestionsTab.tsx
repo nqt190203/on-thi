@@ -194,6 +194,33 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
     ]);
   }
 
+  async function deleteAllQuestionsInQuiz() {
+    if (!quizId) return;
+    const currentQuiz = quizzes.find((q) => q.id === quizId);
+    const label = currentQuiz ? currentQuiz.title : 'bài trắc nghiệm này';
+    if (
+      !confirm(
+        `Bạn có chắc chắn muốn xóa toàn bộ câu hỏi đang có trong "${label}" để import lại bộ mới? (Các bài trắc nghiệm khác không bị ảnh hưởng.)`
+      )
+    ) {
+      return;
+    }
+    setLoading(true);
+    const supabase = createClient();
+    const { error } = await supabase.from('questions').delete().eq('quiz_id', quizId);
+    setLoading(false);
+    if (error) {
+      setStatusMsg(`Lỗi xóa câu hỏi: ${error.message}`);
+      return;
+    }
+    setStatusMsg(`Đã xóa sạch câu hỏi cũ trong "${label}". Bạn có thể import file .DOCX mới ngay.`);
+    await Promise.all([
+      loadQuestions(subjectId, quizId),
+      loadQuizzesForSubject(selectedSubject?.slug),
+      onRefreshCatalog(),
+    ]);
+  }
+
   return (
     <div className="space-y-5">
       <div className="card flex flex-wrap items-center justify-between gap-4">
@@ -241,11 +268,24 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
           )}
         </div>
 
-        <label className="btn btn-primary cursor-pointer">
-          <Upload className="w-4 h-4" />
-          <span>Import đề từ .DOCX (tô đỏ/in đậm)</span>
-          <input type="file" accept=".docx" onChange={handleDocxUpload} className="hidden" />
-        </label>
+        <div className="flex flex-wrap items-center gap-2">
+          {quizTableReady && quizId && questions.length > 0 && (
+            <button
+              type="button"
+              onClick={deleteAllQuestionsInQuiz}
+              disabled={loading}
+              className="btn btn-outline text-red-600"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Xóa toàn bộ câu trong bài này</span>
+            </button>
+          )}
+          <label className="btn btn-primary cursor-pointer">
+            <Upload className="w-4 h-4" />
+            <span>Import đề từ .DOCX (tô đỏ/in đậm)</span>
+            <input type="file" accept=".docx" onChange={handleDocxUpload} className="hidden" />
+          </label>
+        </div>
       </div>
 
       {statusMsg && <div className="notice-banner notice-banner-warn">{statusMsg}</div>}
@@ -272,7 +312,7 @@ export function AdminQuestionsTab({ subjects, onRefreshCatalog }: Props) {
             {docxPreview.slice(0, 30).map((item, idx) => (
               <div key={idx} className="bank-item">
                 <div className="font-bold text-xs text-slate-900 mb-1.5">
-                  #{idx + 1} [{item.chapter}] ({item.confidence}): {item.question}
+                  #{idx + 1} [{item.chapter}] ({item.difficulty === 'easy' ? 'Dễ' : item.difficulty === 'hard' ? 'Khó' : 'Trung bình'} • {item.confidence}): {item.question}
                 </div>
                 <div className="bank-opts">
                   {item.options.map((o, i) => (
