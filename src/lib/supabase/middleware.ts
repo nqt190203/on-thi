@@ -46,11 +46,17 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // On public routes with an existing auth cookie, only check/refresh local session
+  // instead of hitting /auth/v1/user remotely on every navigation & prefetch.
+  if (!isProtected) {
+    await supabase.auth.getSession();
+    return supabaseResponse;
+  }
 
-  if (pathname.startsWith('/history') && !user) {
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub ?? null;
+
+  if (pathname.startsWith('/history') && !userId) {
     const loginUrl = request.nextUrl.clone();
     loginUrl.pathname = '/auth';
     loginUrl.searchParams.set('next', pathname);
@@ -58,7 +64,7 @@ export async function updateSession(request: NextRequest) {
   }
 
   if (pathname.startsWith('/admin')) {
-    if (!user) {
+    if (!userId) {
       const loginUrl = request.nextUrl.clone();
       loginUrl.pathname = '/auth';
       loginUrl.searchParams.set('next', pathname);
@@ -68,7 +74,7 @@ export async function updateSession(request: NextRequest) {
     const { data: profile } = await supabase
       .from('profiles')
       .select('role, is_active')
-      .eq('id', user.id)
+      .eq('id', userId)
       .single();
 
     if (!profile || profile.role !== 'admin' || !profile.is_active) {

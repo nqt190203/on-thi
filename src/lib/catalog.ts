@@ -1,3 +1,4 @@
+import { unstable_cache } from 'next/cache';
 import { createClient as createSupabaseClient } from '@supabase/supabase-js';
 import rawSeedQuestions from '@/data/questions.json';
 import { stripStudyNotes } from '@/lib/questionSanitizer';
@@ -118,6 +119,38 @@ function mapQuizRows(data: Array<Record<string, unknown>>): QuizItem[] {
   }));
 }
 
+const getCachedPublicCatalog = unstable_cache(
+  async (): Promise<SubjectCatalogItem[]> => {
+    const anon = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { data, error } = await anon.rpc('get_subject_catalog');
+    if (error) {
+      throw new Error(error.message);
+    }
+    return mapCatalogRows((data as Array<Record<string, unknown>>) ?? []);
+  },
+  ['public-subject-catalog-v3'],
+  { tags: ['subject-catalog'], revalidate: 300 }
+);
+
+const getCachedPublicQuizzes = unstable_cache(
+  async (slug: string): Promise<QuizItem[]> => {
+    const anon = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
+    );
+    const { data, error } = await anon.rpc('get_subject_quizzes', { p_slug: slug });
+    if (error) {
+      throw new Error(error.message);
+    }
+    return mapQuizRows((data as Array<Record<string, unknown>>) ?? []);
+  },
+  ['public-subject-quizzes-v3'],
+  { tags: ['subject-catalog'], revalidate: 300 }
+);
+
 export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promise<{
   subjects: SubjectCatalogItem[];
   usingFallback: boolean;
@@ -127,18 +160,12 @@ export async function fetchSubjectCatalog(includeHiddenForAdmin = false): Promis
   }
 
   if (!includeHiddenForAdmin) {
-    const anon = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
-    const { data, error } = await anon.rpc('get_subject_catalog');
-    if (error) {
+    try {
+      const subjects = await getCachedPublicCatalog();
+      return { subjects, usingFallback: false };
+    } catch {
       return { subjects: [getFallbackCatalogItem()], usingFallback: true };
     }
-    return {
-      subjects: mapCatalogRows((data as Array<Record<string, unknown>>) ?? []),
-      usingFallback: false,
-    };
   }
 
   const supabase = await createServerSupabase();
@@ -172,32 +199,28 @@ export async function fetchSubjectQuizzes(
     };
   }
 
-  let data: unknown = null;
-  let error: unknown = null;
-
   if (!includeHiddenForAdmin) {
-    const anon = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-    );
-    const res = await anon.rpc('get_subject_quizzes', { p_slug: slug });
-    data = res.data;
-    error = res.error;
-  } else {
-    const supabase = await createServerSupabase();
-    if (!supabase) {
+    try {
+      const quizzes = await getCachedPublicQuizzes(slug);
+      return { quizzes, legacyMode: false };
+    } catch {
       return {
-        quizzes: fallbackSubject ? [buildLegacyDefaultQuiz(fallbackSubject)] : [],
+        quizzes: fallbackSubject && fallbackSubject.question_count > 0 ? [buildLegacyDefaultQuiz(fallbackSubject)] : [],
         legacyMode: true,
       };
     }
-    const res = await supabase.rpc('get_subject_quizzes', { p_slug: slug });
-    data = res.data;
-    error = res.error;
   }
 
+  const supabase = await createServerSupabase();
+  if (!supabase) {
+    return {
+      quizzes: fallbackSubject ? [buildLegacyDefaultQuiz(fallbackSubject)] : [],
+      legacyMode: true,
+    };
+  }
+
+  const { data, error } = await supabase.rpc('get_subject_quizzes', { p_slug: slug });
   if (error) {
-    // Fallback gracefully before migration_quizzes_and_cleanup.sql is executed on Supabase
     return {
       quizzes: fallbackSubject && fallbackSubject.question_count > 0 ? [buildLegacyDefaultQuiz(fallbackSubject)] : [],
       legacyMode: true,
@@ -221,7 +244,11 @@ export async function fetchSubjectDetails(
   materials: MaterialItem[];
   usingFallback: boolean;
 }> {
-  const { subjects, usingFallback } = await fetchSubjectCatalog(isAdmin);
+  const [{ subjects, usingFallback }, quizRes] = await Promise.all([
+    fetchSubjectCatalog(isAdmin),
+    fetchSubjectQuizzes(slug, isAdmin),
+  ]);
+
   const subject = subjects.find((s) => s.slug === slug) ?? null;
 
   if (!subject) {
@@ -238,7 +265,11 @@ export async function fetchSubjectDetails(
     };
   }
 
-  const { quizzes, legacyMode } = await fetchSubjectQuizzes(slug, isAdmin, subject);
+  const quizzes =
+    quizRes.legacyMode && quizRes.quizzes.length === 0 && subject.question_count > 0
+      ? [buildLegacyDefaultQuiz(subject)]
+      : quizRes.quizzes;
+  const legacyMode = quizRes.legacyMode;
 
   if (!isAuthenticated) {
     return { subject, quizzes, questions: [], materials: [], usingFallback: false };

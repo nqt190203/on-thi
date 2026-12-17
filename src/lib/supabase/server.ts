@@ -47,29 +47,32 @@ export const getCurrentUserProfile = cache(async (): Promise<{
   const supabase = await createServerSupabase();
   if (!supabase) return { userId: null, profile: null };
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { userId: null, profile: null };
+  const { data: claimsData, error: claimsErr } = await supabase.auth.getClaims();
+  const claims = claimsData?.claims;
+  if (claimsErr || !claims?.sub) {
+    return { userId: null, profile: null };
+  }
 
+  const userId = claims.sub;
   const { data: profile } = await supabase
     .from('profiles')
-    .select('*')
-    .eq('id', user.id)
+    .select('id, email, full_name, role, is_active, created_at')
+    .eq('id', userId)
     .single();
 
   const rawProfile = (profile as Profile | null) ?? null;
   if (!rawProfile) {
-    return { userId: user.id, profile: null };
+    return { userId, profile: null };
   }
 
+  const userMeta = claims.user_metadata as Record<string, unknown> | undefined;
   const metaName =
-    typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()
-      ? user.user_metadata.full_name.trim()
+    typeof userMeta?.full_name === 'string' && userMeta.full_name.trim()
+      ? userMeta.full_name.trim()
       : rawProfile.full_name;
 
   return {
-    userId: user.id,
+    userId,
     profile: {
       ...rawProfile,
       full_name: metaName,

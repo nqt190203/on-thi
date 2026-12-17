@@ -13,14 +13,19 @@ export default async function SubjectPage({
   searchParams: Promise<{ quiz?: string }>;
 }) {
   const [{ slug }, { quiz }] = await Promise.all([params, searchParams]);
-  const { profile } = await getCurrentUserProfile();
+
+  // Run auth check and cached public subject/quizzes lookup concurrently
+  const [{ profile }, publicPreview] = await Promise.all([
+    getCurrentUserProfile(),
+    fetchSubjectDetails(slug, false, false),
+  ]);
+
   const isActiveMember = Boolean(profile && profile.is_active);
   const isAdmin = Boolean(profile?.role === 'admin' && profile.is_active);
-  const { subject, quizzes, questions, materials } = await fetchSubjectDetails(
-    slug,
-    isActiveMember,
-    isAdmin
-  );
+
+  const { subject, quizzes, questions, materials } = isActiveMember
+    ? await fetchSubjectDetails(slug, true, isAdmin)
+    : publicPreview;
 
   if (!subject) {
     notFound();

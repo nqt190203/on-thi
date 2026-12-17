@@ -5,9 +5,15 @@ import { getCurrentUserProfile } from '@/lib/supabase/server';
 export const dynamic = 'force-dynamic';
 
 export default async function HomePage() {
-  const { profile } = await getCurrentUserProfile();
+  const [{ profile }, publicCatalog] = await Promise.all([
+    getCurrentUserProfile(),
+    fetchSubjectCatalog(false),
+  ]);
+
   const isAdmin = Boolean(profile?.role === 'admin' && profile.is_active);
-  const { subjects, usingFallback } = await fetchSubjectCatalog(isAdmin);
+  const { subjects, usingFallback } = isAdmin
+    ? await fetchSubjectCatalog(true)
+    : publicCatalog;
 
   return (
     <HomeCatalogClient

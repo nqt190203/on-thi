@@ -10,5 +10,6 @@ export async function POST() {
 
   revalidateTag('subject-catalog', 'max');
   revalidatePath('/');
+  revalidatePath('/subjects/[slug]', 'page');
   return NextResponse.json({ revalidated: true });
 }
