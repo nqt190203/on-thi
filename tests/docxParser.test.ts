@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { isRedHex, parseDocxBuffer } from '@/lib/docxParser';
@@ -34,5 +36,27 @@ describe('DOCX Red & Bold Answer Parser', () => {
     expect(parsed[0].options).toEqual(['1925', '1930', '1945', '1954']);
     expect(parsed[0].correct).toBe(1);
     expect(parsed[0].confidence).toBe('red-bold');
+  });
+
+  it('parses all 160 generated textbook questions cleanly with 100% red-bold confidence', async () => {
+    const filePath = path.resolve(
+      process.cwd(),
+      'public/downloads/Bo_Cau_Hoi_Giao_Trinh_LSDCSVN_2021_160_Cau.docx'
+    );
+    const buffer = fs.readFileSync(filePath);
+    const parsed = await parseDocxBuffer(new Uint8Array(buffer));
+
+    expect(parsed).toHaveLength(160);
+    const chapters = new Set(parsed.map((q) => q.chapter));
+    expect(chapters.size).toBe(5);
+
+    for (const q of parsed) {
+      expect(q.confidence).toBe('red-bold');
+      expect(q.options).toHaveLength(4);
+      expect(new Set(q.options).size).toBe(4);
+      expect(q.question.length).toBeGreaterThan(10);
+      expect(q.correct).toBeGreaterThanOrEqual(0);
+      expect(q.correct).toBeLessThanOrEqual(3);
+    }
   });
 });
