@@ -61,24 +61,37 @@ export function buildExamQuestions(
   let chosen: Question[] = [];
   if (preset === 'all_random') {
     chosen = shuffleArray(pool, rng).slice(0, targetCount);
-  } else if (preset === 'only_easy') {
-    chosen = easyPool.slice(0, targetCount);
-  } else if (preset === 'only_medium') {
-    chosen = medPool.slice(0, targetCount);
-  } else if (preset === 'only_hard') {
-    chosen = hardPool.slice(0, targetCount);
   } else {
     let rE = 0.4;
     let rM = 0.4;
     let rH = 0.2;
-    if (preset === 'foundation') {
+    let backfillOrder: Difficulty[] = ['medium', 'easy', 'hard'];
+
+    if (preset === 'only_easy') {
       rE = 0.6;
       rM = 0.3;
       rH = 0.1;
+      backfillOrder = ['easy', 'medium', 'hard'];
+    } else if (preset === 'only_medium') {
+      rE = 0.2;
+      rM = 0.5;
+      rH = 0.3;
+      backfillOrder = ['medium', 'hard', 'easy'];
+    } else if (preset === 'only_hard') {
+      rE = 0.1;
+      rM = 0.35;
+      rH = 0.55;
+      backfillOrder = ['hard', 'medium', 'easy'];
+    } else if (preset === 'foundation') {
+      rE = 0.6;
+      rM = 0.3;
+      rH = 0.1;
+      backfillOrder = ['easy', 'medium', 'hard'];
     } else if (preset === 'advanced') {
       rE = 0.2;
       rM = 0.4;
       rH = 0.4;
+      backfillOrder = ['hard', 'medium', 'easy'];
     } else if (preset === 'custom_ratio') {
       const eVal = customRatios.easy || 0;
       const mVal = customRatios.medium || 0;
@@ -91,14 +104,24 @@ export function buildExamQuestions(
 
     const nE = Math.round(targetCount * rE);
     const nM = Math.round(targetCount * rM);
-    const nH = targetCount - nE - nM;
+    const nH = Math.max(0, targetCount - nE - nM);
 
     chosen = [...easyPool.slice(0, nE), ...medPool.slice(0, nM), ...hardPool.slice(0, nH)];
 
     if (chosen.length < targetCount) {
       const usedIds = new Set(chosen.map((q) => q.id));
-      const leftovers = shuffleArray(pool.filter((q) => !usedIds.has(q.id)), rng);
-      chosen = chosen.concat(leftovers.slice(0, targetCount - chosen.length));
+      const poolByDiff: Record<Difficulty, Question[]> = {
+        easy: easyPool,
+        medium: medPool,
+        hard: hardPool,
+      };
+      for (const diff of backfillOrder) {
+        if (chosen.length >= targetCount) break;
+        const extras = poolByDiff[diff].filter((q) => !usedIds.has(q.id));
+        const take = extras.slice(0, targetCount - chosen.length);
+        chosen = chosen.concat(take);
+        for (const q of take) usedIds.add(q.id);
+      }
     }
   }
 

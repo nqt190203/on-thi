@@ -90,4 +90,31 @@ describe('Exam Engine & 325-question seed integrity', () => {
       expect(q.displayOptions[q.displayCorrect]).toBe(q.options[q.correct ?? 0]);
     }
   });
+
+  it('uses weighted blended ratios for easy, medium, and hard presets and backfills intelligently', () => {
+    const easyExam = buildExamQuestions(bank, { requestedCount: 20, preset: 'only_easy' });
+    expect(easyExam).toHaveLength(20);
+    expect(easyExam.filter((q) => q.difficulty === 'easy')).toHaveLength(12);
+    expect(easyExam.filter((q) => q.difficulty === 'medium')).toHaveLength(6);
+    expect(easyExam.filter((q) => q.difficulty === 'hard')).toHaveLength(2);
+
+    const medExam = buildExamQuestions(bank, { requestedCount: 20, preset: 'only_medium' });
+    expect(medExam).toHaveLength(20);
+    expect(medExam.filter((q) => q.difficulty === 'easy')).toHaveLength(4);
+    expect(medExam.filter((q) => q.difficulty === 'medium')).toHaveLength(10);
+    expect(medExam.filter((q) => q.difficulty === 'hard')).toHaveLength(6);
+
+    const hardExam = buildExamQuestions(bank, { requestedCount: 20, preset: 'only_hard' });
+    expect(hardExam).toHaveLength(20);
+    expect(hardExam.filter((q) => q.difficulty === 'easy')).toHaveLength(2);
+    expect(hardExam.filter((q) => q.difficulty === 'medium')).toHaveLength(7);
+    expect(hardExam.filter((q) => q.difficulty === 'hard')).toHaveLength(11);
+
+    // Backfill test when hardPool < nH (chapter has fewer hard questions than 55%)
+    const scarceBank = bank.filter((q) => q.chapter === 'Chương Nhập môn');
+    const scarceHard = scarceBank.filter((q) => q.difficulty === 'hard').length;
+    const scarceResult = buildExamQuestions(scarceBank, { requestedCount: 30, preset: 'only_hard' });
+    expect(scarceResult).toHaveLength(30);
+    expect(scarceResult.filter((q) => q.difficulty === 'hard')).toHaveLength(scarceHard);
+  });
 });

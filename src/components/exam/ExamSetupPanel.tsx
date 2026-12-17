@@ -189,9 +189,9 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
                     className="field-input"
                   >
                     <option value="all_random">Tất cả mức độ</option>
-                    <option value="only_easy">Dễ</option>
-                    <option value="only_medium">Trung bình</option>
-                    <option value="only_hard">Khó</option>
+                    <option value="only_easy">Dễ (60% Dễ • 30% TB • 10% Khó)</option>
+                    <option value="only_medium">Trung bình (20% Dễ • 50% TB • 30% Khó)</option>
+                    <option value="only_hard">Khó (10% Dễ • 35% TB • 55% Khó)</option>
                   </select>
                 </div>
 
@@ -285,11 +285,10 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
                   >
                     <option value="all_random">Tất cả</option>
                     <option value="balanced">Phân tầng 40-40-20</option>
-                    <option value="foundation">Nền tảng 60-30-10</option>
-                    <option value="advanced">Nâng cao 20-40-40</option>
-                    <option value="only_easy">Chỉ câu Dễ</option>
-                    <option value="only_medium">Chỉ câu Trung bình</option>
-                    <option value="only_hard">Chỉ câu Khó</option>
+                    <option value="only_easy">Ưu tiên Dễ (60-30-10)</option>
+                    <option value="only_medium">Ưu tiên Trung bình (20-50-30)</option>
+                    <option value="only_hard">Ưu tiên Khó (10-35-55)</option>
+                    <option value="advanced">Nâng cao (20-40-40)</option>
                   </select>
                 </div>
 
