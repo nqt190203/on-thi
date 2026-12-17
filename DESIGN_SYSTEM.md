@@ -17,5 +17,5 @@
 
 ## 2. Bộ Icon & Typography
 - Dùng thống nhất bộ icon SVG mảnh gọn (`lucide-react`) + hộp icon bo góc pastel (`w-11 h-11 rounded-xl`).
-- Font: `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`.
+- Font: `Be Vietnam Pro` (`next/font/google`, subsets `latin, vietnamese`, weights `400–800`) với fallback `-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`.
 - Bo góc: Card `rounded-2xl` (`16px`), Button & Icon box `rounded-xl` (`12px`), Input/Select `9px` (`.field-input`).
