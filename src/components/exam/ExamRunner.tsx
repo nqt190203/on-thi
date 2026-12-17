@@ -11,6 +11,7 @@ import {
   XCircle,
 } from 'lucide-react';
 import { DIFF_LABELS } from '@/lib/examEngine';
+import { stripStudyNotes } from '@/lib/questionSanitizer';
 import type { ExamQuestion } from '@/types/quiz';
 
 interface Props {
@@ -100,7 +101,7 @@ export function ExamRunner({
             </div>
           </div>
 
-          <div className="q-text">{q.question}</div>
+          <div className="q-text">{stripStudyNotes(q.question)}</div>
 
           <div className="options-list">
             {q.displayOptions.map((optText, idx) => {

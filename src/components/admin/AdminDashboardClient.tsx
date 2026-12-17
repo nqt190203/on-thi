@@ -1,11 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import { BookOpen, FileText, HelpCircle, ShieldCheck, Users } from 'lucide-react';
+import { BookOpen, FileText, HelpCircle, Layers, ShieldCheck, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import type { Profile, SubjectCatalogItem } from '@/types/quiz';
 import { AdminMaterialsTab } from './AdminMaterialsTab';
 import { AdminQuestionsTab } from './AdminQuestionsTab';
+import { AdminQuizzesTab } from './AdminQuizzesTab';
 import { AdminSubjectsTab } from './AdminSubjectsTab';
 import { AdminUsersTab } from './AdminUsersTab';
 
@@ -16,7 +17,7 @@ interface Props {
 
 export function AdminDashboardClient({ initialSubjects, profile }: Props) {
   const [subjects, setSubjects] = useState<SubjectCatalogItem[]>(initialSubjects);
-  const [tab, setTab] = useState<'subjects' | 'questions' | 'materials' | 'users'>('subjects');
+  const [tab, setTab] = useState<'subjects' | 'quizzes' | 'questions' | 'materials' | 'users'>('subjects');
 
   async function refreshCatalog() {
     const supabase = createClient();
@@ -25,7 +26,20 @@ export function AdminDashboardClient({ initialSubjects, profile }: Props) {
       fetch('/api/admin/revalidate', { method: 'POST' }).catch(() => null),
     ]);
     if (Array.isArray(data)) {
-      setSubjects(data as SubjectCatalogItem[]);
+      setSubjects(
+        (data as Array<Record<string, unknown>>).map((row) => ({
+          id: String(row.id),
+          slug: String(row.slug),
+          title: String(row.title),
+          description: String(row.description ?? ''),
+          icon: String(row.icon ?? '📚'),
+          is_published: Boolean(row.is_published),
+          question_count: Number(row.question_count ?? 0),
+          quiz_count: Number(row.quiz_count ?? (Number(row.question_count ?? 0) > 0 ? 1 : 0)),
+          material_count: Number(row.material_count ?? 0),
+          chapters: Array.isArray(row.chapters) ? (row.chapters as SubjectCatalogItem['chapters']) : [],
+        }))
+      );
     }
   }
 
@@ -51,6 +65,7 @@ export function AdminDashboardClient({ initialSubjects, profile }: Props) {
       <div className="flex flex-wrap gap-2.5">
         {[
           { id: 'subjects' as const, label: 'Môn thi', icon: BookOpen },
+          { id: 'quizzes' as const, label: 'Bài trắc nghiệm', icon: Layers },
           { id: 'questions' as const, label: 'Câu hỏi & Import DOCX', icon: HelpCircle },
           { id: 'materials' as const, label: 'Tài liệu thi', icon: FileText },
           { id: 'users' as const, label: 'Tài khoản & Phân quyền', icon: Users },
@@ -70,6 +85,7 @@ export function AdminDashboardClient({ initialSubjects, profile }: Props) {
       </div>
 
       {tab === 'subjects' && <AdminSubjectsTab subjects={subjects} onRefresh={refreshCatalog} />}
+      {tab === 'quizzes' && <AdminQuizzesTab subjects={subjects} onRefreshCatalog={refreshCatalog} />}
       {tab === 'questions' && <AdminQuestionsTab subjects={subjects} onRefreshCatalog={refreshCatalog} />}
       {tab === 'materials' && <AdminMaterialsTab subjects={subjects} onRefreshCatalog={refreshCatalog} />}
       {tab === 'users' && <AdminUsersTab currentAdminId={profile.id} />}

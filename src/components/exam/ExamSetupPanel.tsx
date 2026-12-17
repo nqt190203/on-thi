@@ -13,7 +13,7 @@ import {
   Zap,
 } from 'lucide-react';
 import type { DiffPreset, OrderMode } from '@/lib/examEngine';
-import type { SubjectCatalogItem } from '@/types/quiz';
+import type { QuizItem } from '@/types/quiz';
 
 export interface StartExamPayload {
   mode: 'exam' | 'practice' | 'custom';
@@ -26,13 +26,26 @@ export interface StartExamPayload {
 }
 
 interface Props {
-  subject: SubjectCatalogItem;
+  quiz: QuizItem;
   onStartExam: (payload: StartExamPayload) => void;
 }
 
-export function ExamSetupPanel({ subject, onStartExam }: Props) {
-  const allChapters = subject.chapters.map((c) => c.chapter);
-  const stdCount = Math.min(50, Math.max(1, subject.question_count));
+export function getPresetMinutes(count: number): number {
+  if (count === 10) return 5;
+  if (count === 20) return 10;
+  if (count === 30) return 15;
+  if (count === 50) return 60;
+  if (count < 10) return 5;
+  if (count < 20) return 10;
+  if (count < 30) return 15;
+  if (count < 50) return Math.max(15, Math.ceil(count * 0.6));
+  return Math.max(60, Math.ceil(count * 1.2));
+}
+
+export function ExamSetupPanel({ quiz, onStartExam }: Props) {
+  const allChapters = quiz.chapters.map((c) => c.chapter);
+  const stdCount = Math.min(50, Math.max(1, quiz.question_count));
+  const stdMinutes = getPresetMinutes(stdCount);
 
   // Card 1: Thi thử Tiêu chuẩn
   const [stdOrder, setStdOrder] = useState<OrderMode>('progressive');
@@ -49,7 +62,10 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
   const [custShuffleQuestions, setCustShuffleQuestions] = useState<boolean>(true);
   const [custShuffleOptions, setCustShuffleOptions] = useState<boolean>(true);
 
-  const disabled = subject.question_count === 0;
+  const disabled = quiz.question_count === 0;
+  const showAllOption =
+    quiz.question_count > 0 && ![10, 20, 30, 50].includes(quiz.question_count);
+  const allCustomMinutes = getPresetMinutes(quiz.question_count);
 
   return (
     <div className="space-y-6">
@@ -83,7 +99,7 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
               <div className="flex items-center gap-2.5">
                 <Clock className="w-4 h-4 text-[#b91c1c] shrink-0" />
                 <span>
-                  Thời gian làm bài: <strong>60 phút</strong>
+                  Thời gian làm bài: <strong>{stdMinutes} phút</strong>
                 </span>
               </div>
               <div className="flex items-center gap-2.5">
@@ -117,7 +133,7 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                 mode: 'exam',
                 selectedChapters: allChapters,
                 requestedCount: stdCount,
-                minutes: 60,
+                minutes: stdMinutes,
                 orderMode: stdOrder,
                 preset: 'balanced',
                 shuffleOptions: true,
@@ -154,8 +170,8 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                   onChange={(e) => setPracChapter(e.target.value)}
                   className="field-input"
                 >
-                  <option value="ALL">Tất cả các chương ({subject.question_count} câu)</option>
-                  {subject.chapters.map((ch) => (
+                  <option value="ALL">Tất cả các chương ({quiz.question_count} câu)</option>
+                  {quiz.chapters.map((ch) => (
                     <option key={ch.chapter} value={ch.chapter}>
                       {ch.chapter} ({ch.count} câu)
                     </option>
@@ -189,11 +205,15 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                     onChange={(e) => setPracCount(Number(e.target.value))}
                     className="field-input"
                   >
-                    <option value={10}>10 câu ngẫu nhiên</option>
-                    <option value={20}>20 câu ngẫu nhiên</option>
-                    <option value={30}>30 câu ngẫu nhiên</option>
-                    <option value={50}>50 câu ngẫu nhiên</option>
-                    <option value={subject.question_count}>Tất cả câu</option>
+                    <option value={10}>10 câu (5 phút)</option>
+                    <option value={20}>20 câu (10 phút)</option>
+                    <option value={30}>30 câu (15 phút)</option>
+                    <option value={50}>50 câu (60 phút)</option>
+                    {showAllOption && (
+                      <option value={quiz.question_count}>
+                        Tất cả ({quiz.question_count} câu / {allCustomMinutes} phút)
+                      </option>
+                    )}
                   </select>
                 </div>
               </div>
@@ -208,7 +228,7 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                 mode: 'practice',
                 selectedChapters: pracChapter === 'ALL' ? allChapters : [pracChapter],
                 requestedCount: pracCount,
-                minutes: Math.max(15, Math.ceil(pracCount * 1.5)),
+                minutes: getPresetMinutes(pracCount),
                 orderMode: 'shuffle',
                 preset: pracPreset,
                 shuffleOptions: true,
@@ -245,8 +265,8 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                   onChange={(e) => setCustChapter(e.target.value)}
                   className="field-input"
                 >
-                  <option value="ALL">Tất cả các chương ({subject.question_count} câu)</option>
-                  {subject.chapters.map((ch) => (
+                  <option value="ALL">Tất cả các chương ({quiz.question_count} câu)</option>
+                  {quiz.chapters.map((ch) => (
                     <option key={ch.chapter} value={ch.chapter}>
                       {ch.chapter} ({ch.count} câu)
                     </option>
@@ -283,13 +303,15 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
                     onChange={(e) => setCustCombo(e.target.value)}
                     className="field-input"
                   >
-                    <option value="10-15">10 câu / 15 phút</option>
-                    <option value="20-30">20 câu / 30 phút</option>
-                    <option value="30-45">30 câu / 45 phút</option>
+                    <option value="10-5">10 câu / 5 phút</option>
+                    <option value="20-10">20 câu / 10 phút</option>
+                    <option value="30-15">30 câu / 15 phút</option>
                     <option value="50-60">50 câu / 60 phút</option>
-                    <option value={`${subject.question_count}-90`}>
-                      Tất cả ({subject.question_count} câu) / 90 phút
-                    </option>
+                    {showAllOption && (
+                      <option value={`${quiz.question_count}-${allCustomMinutes}`}>
+                        Tất cả ({quiz.question_count} câu) / {allCustomMinutes} phút
+                      </option>
+                    )}
                   </select>
                 </div>
               </div>
@@ -343,16 +365,13 @@ export function ExamSetupPanel({ subject, onStartExam }: Props) {
         </div>
       </div>
 
-      {/* Compact Stats & Keyboard Shortcuts Footer */}
-      <div className="card" style={{ padding: '18px 22px' }}>
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm">
-            <span className="font-bold text-slate-800">
-              Tổng ngân hàng: <strong className="text-red-700">{subject.question_count} câu</strong>
-            </span>
-            <span className="badge badge-easy">Dễ: {subject.easy_count}</span>
-            <span className="badge badge-medium">Trung bình: {subject.medium_count}</span>
-            <span className="badge badge-hard">Khó: {subject.hard_count}</span>
+      {/* Keyboard Shortcuts Footer (without difficulty counts) */}
+      <div className="card" style={{ padding: '16px 22px' }}>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="text-xs sm:text-sm text-slate-700">
+            <strong>Bộ đề đang chọn:</strong>{' '}
+            <span className="font-semibold text-slate-900">{quiz.title}</span>{' '}
+            <span className="text-slate-500">({quiz.question_count} câu hỏi)</span>
           </div>
           <p className="text-xs text-slate-500">
             <strong>Phím tắt khi thi:</strong> <code>1-4</code> hoặc <code>A-D</code> chọn đáp án •{' '}

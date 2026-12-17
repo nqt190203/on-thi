@@ -45,10 +45,7 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
     );
   }, [subjects, keyword]);
 
-  const totalQuestions = subjects.reduce((acc, s) => acc + s.question_count, 0);
-  const totalEasy = subjects.reduce((acc, s) => acc + s.easy_count, 0);
-  const totalMedium = subjects.reduce((acc, s) => acc + s.medium_count, 0);
-  const totalHard = subjects.reduce((acc, s) => acc + s.hard_count, 0);
+  const totalQuizzes = subjects.reduce((acc, s) => acc + s.quiz_count, 0);
 
   return (
     <div className="space-y-6">
@@ -76,7 +73,7 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
               Hệ thống Luyện đề &amp; Thi thử Trắc nghiệm Đa môn
             </h2>
             <p className="text-sm text-slate-500">
-              Ngân hàng câu hỏi chuẩn hóa theo từng môn học, từng chương và 3 cấp độ nhận thức (Dễ – Trung bình – Khó).
+              Tổng hợp nhiều môn học và các bộ đề trắc nghiệm đa dạng nguồn đề, hỗ trợ phòng thi bấm giờ trực tuyến và kho tài liệu ôn tập tập trung.
             </p>
           </div>
 
@@ -86,31 +83,27 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
               className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-white font-semibold text-sm shadow-sm transition shrink-0"
             >
               <Zap className="w-4 h-4" />
-              <span>{profile ? `Vào thi nhanh: ${subjects[0].title}` : 'Làm thử ngay (5–10 câu)'}</span>
+              <span>{profile ? `Vào ôn nhanh: ${subjects[0].title}` : 'Làm thử ngay (5–10 câu)'}</span>
             </Link>
           )}
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
-            <div className="text-xl font-extrabold text-slate-900">{subjects.length}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Tổng số môn thi</div>
+        {/* Encouraging Exam-Wish Banner (replaces old question/difficulty counters) */}
+        <div className="rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50/90 via-amber-50/60 to-rose-50/70 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-white border border-rose-200/80 text-[#b91c1c] flex items-center justify-center shrink-0 shadow-xs">
+              <Sparkles className="w-4 h-4" />
+            </div>
+            <div className="text-sm text-slate-700 leading-relaxed">
+              <span className="font-bold text-slate-900">Chúc bạn ôn tập hiệu quả &amp; đạt điểm cao!</span>{' '}
+              Giữ vững tinh thần bình tĩnh, luyện đều mỗi ngày để tự tin chinh phục kỳ thi sắp tới.
+            </div>
           </div>
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
-            <div className="text-xl font-extrabold text-[#b91c1c]">{totalQuestions}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Tổng số câu hỏi</div>
-          </div>
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
-            <div className="text-xl font-extrabold text-emerald-700">{totalEasy}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Mức độ Dễ</div>
-          </div>
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
-            <div className="text-xl font-extrabold text-amber-700">{totalMedium}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Mức độ Trung bình</div>
-          </div>
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 px-4 py-3">
-            <div className="text-xl font-extrabold text-rose-700">{totalHard}</div>
-            <div className="text-xs text-slate-500 mt-0.5">Mức độ Khó</div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="px-3 py-1 rounded-full bg-white border border-rose-200/80 text-xs font-semibold text-[#991b1b]">
+              {subjects.length} môn học • {totalQuizzes} bài trắc nghiệm
+            </span>
           </div>
         </div>
 
@@ -119,8 +112,8 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
             <div className="flex items-center gap-2.5 text-sm text-slate-700">
               <Lock className="w-4 h-4 text-rose-700 shrink-0" />
               <span>
-                <strong>Chế độ Khách:</strong> Bạn có thể làm thử <strong>5–10 câu</strong> mỗi môn để xem điểm tổng.{' '}
-                <strong className="text-slate-900">Đăng nhập miễn phí</strong> để xem chi tiết đáp án, thi 50 câu/60 phút, tra cứu ngân hàng đề &amp; tải tài liệu.
+                <strong>Chế độ Khách:</strong> Bạn có thể làm thử <strong>5–10 câu</strong> mỗi bài trắc nghiệm để xem điểm tổng.{' '}
+                <strong className="text-slate-900">Đăng nhập miễn phí</strong> để thi đủ 3 chế độ (50 câu/60 phút), xem đáp án chi tiết &amp; tải tài liệu.
               </span>
             </div>
             <Link
@@ -178,7 +171,7 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
                     <div className="flex flex-wrap gap-1.5 justify-end">
                       {!subject.is_published && <span className="badge badge-gray">Đang ẩn</span>}
                       <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
-                        {subject.question_count} câu
+                        {subject.quiz_count} bài trắc nghiệm
                       </span>
                     </div>
                   </div>
@@ -188,16 +181,8 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
                       {subject.title}
                     </h3>
                     <p className="text-sm text-slate-500 mt-1 line-clamp-2">
-                      {subject.description || 'Bộ đề trắc nghiệm chuẩn hóa theo chương mục và độ khó.'}
+                      {subject.description || 'Tổng hợp các bài trắc nghiệm và tài liệu ôn tập theo chương mục.'}
                     </p>
-                  </div>
-
-                  <div className="rounded-lg bg-slate-50 border border-slate-100 px-3 py-1.5 text-xs text-slate-600 flex items-center gap-3 flex-wrap">
-                    <span>Dễ: <strong className="text-emerald-700">{subject.easy_count}</strong></span>
-                    <span className="text-slate-300">•</span>
-                    <span>TB: <strong className="text-amber-700">{subject.medium_count}</strong></span>
-                    <span className="text-slate-300">•</span>
-                    <span>Khó: <strong className="text-rose-700">{subject.hard_count}</strong></span>
                   </div>
                 </div>
 
@@ -205,7 +190,7 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
                   <div className="flex items-center gap-3 text-xs text-slate-500">
                     <span className="inline-flex items-center gap-1">
                       <BookMarked className="w-3.5 h-3.5" />
-                      {subject.chapters.length} phần
+                      {subject.quiz_count} bài thi
                     </span>
                     <span className="inline-flex items-center gap-1">
                       <FileText className="w-3.5 h-3.5" />
@@ -217,7 +202,7 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
                     href={`/subjects/${subject.slug}`}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-[#b91c1c] hover:text-white hover:border-[#b91c1c] text-[#991b1b] text-xs sm:text-sm font-semibold transition"
                   >
-                    <span>{profile ? 'Vào ôn thi' : 'Làm thử'}</span>
+                    <span>{profile ? 'Xem bài thi' : 'Xem & Làm thử'}</span>
                     <ArrowRight className="w-4 h-4" />
                   </Link>
                 </div>

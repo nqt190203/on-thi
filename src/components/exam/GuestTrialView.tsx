@@ -14,10 +14,12 @@ import {
   Zap,
 } from 'lucide-react';
 import { DIFF_LABELS } from '@/lib/examEngine';
-import type { SubjectCatalogItem, TrialGradeResult, TrialQuestion } from '@/types/quiz';
+import { stripStudyNotes } from '@/lib/questionSanitizer';
+import type { QuizItem, SubjectCatalogItem, TrialGradeResult, TrialQuestion } from '@/types/quiz';
 
 interface Props {
   subject: SubjectCatalogItem;
+  quiz?: QuizItem | null;
 }
 
 const DIFF_BADGE_MAP = {
@@ -26,7 +28,9 @@ const DIFF_BADGE_MAP = {
   hard: 'badge-hard',
 } as const;
 
-export function GuestTrialView({ subject }: Props) {
+export function GuestTrialView({ subject, quiz }: Props) {
+  const activeCount = quiz ? quiz.question_count : subject.question_count;
+  const authNext = `/subjects/${subject.slug}${quiz ? `?quiz=${quiz.slug}` : ''}`;
   const [trialCount, setTrialCount] = useState<number>(10);
   const [questions, setQuestions] = useState<TrialQuestion[]>([]);
   const [answers, setAnswers] = useState<Array<number | null>>([]);
@@ -43,7 +47,7 @@ export function GuestTrialView({ subject }: Props) {
       const res = await fetch(`/api/subjects/${subject.slug}/trial`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ count: trialCount }),
+        body: JSON.stringify({ count: trialCount, quizId: quiz?.id ?? null }),
       });
       const data = (await res.json()) as { questions?: TrialQuestion[]; error?: string };
       if (!res.ok || !data.questions?.length) {
@@ -70,7 +74,7 @@ export function GuestTrialView({ subject }: Props) {
       const res = await fetch(`/api/subjects/${subject.slug}/trial/grade`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ answers: payload }),
+        body: JSON.stringify({ answers: payload, quizId: quiz?.id ?? null }),
       });
       const data = (await res.json()) as TrialGradeResult & { error?: string };
       if (!res.ok) throw new Error(data.error || 'Lỗi chấm bài.');
@@ -102,13 +106,13 @@ export function GuestTrialView({ subject }: Props) {
             <span className="inline-flex items-start gap-2">
               <Lock className="w-4 h-4 mt-0.5 shrink-0" />
               <span>
-                <strong>Chế độ Khách chỉ hiển thị điểm tổng:</strong> Để xem chi tiết đáp án đúng/sai từng câu, thi 50 câu/60 phút, tra cứu ngân hàng câu hỏi và tải tài liệu, vui lòng đăng nhập tài khoản miễn phí.
+                <strong>Chế độ Khách chỉ hiển thị điểm tổng:</strong> Để xem chi tiết đáp án đúng/sai từng câu, thi đầy đủ 3 chế độ (50 câu/60 phút) và tải tài liệu ôn tập, vui lòng đăng nhập tài khoản miễn phí.
               </span>
             </span>
           </div>
 
           <div className="flex flex-wrap gap-2.5">
-            <Link href={`/auth?next=/subjects/${subject.slug}`} className="btn btn-primary">
+            <Link href={`/auth?next=${encodeURIComponent(authNext)}`} className="btn btn-primary">
               <LogIn className="w-4 h-4" />
               <span>Đăng nhập / Đăng ký để xem đáp án</span>
             </Link>
@@ -139,7 +143,8 @@ export function GuestTrialView({ subject }: Props) {
             <div>
               <h3 className="text-lg font-extrabold text-slate-900">Làm thử nhanh (Chế độ Khách)</h3>
               <p className="text-sm text-slate-500 mt-1">
-                Chọn từ <strong>5 đến 10 câu</strong> ngẫu nhiên của môn <strong>{subject.title}</strong> để trải nghiệm giao diện phòng thi. Sau khi nộp bài, hệ thống chỉ hiển thị tổng điểm.
+                Chọn từ <strong>5 đến 10 câu</strong> ngẫu nhiên của{' '}
+                <strong>{quiz ? quiz.title : subject.title}</strong> để trải nghiệm giao diện phòng thi. Sau khi nộp bài, hệ thống chỉ hiển thị tổng điểm.
               </p>
             </div>
 
@@ -171,7 +176,7 @@ export function GuestTrialView({ subject }: Props) {
 
           <button
             onClick={startTrial}
-            disabled={loading || subject.question_count === 0}
+            disabled={loading || activeCount === 0}
             className="w-full py-3 px-4 rounded-xl bg-[#d97706] hover:bg-[#b45309] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
@@ -185,17 +190,17 @@ export function GuestTrialView({ subject }: Props) {
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-lg font-extrabold text-slate-900">Mở khóa toàn bộ môn học</h3>
+              <h3 className="text-lg font-extrabold text-slate-900">Mở khóa toàn bộ bài thi</h3>
               <p className="text-sm text-slate-600 mt-1">
-                Đăng ký tài khoản miễn phí để sử dụng đầy đủ 3 chế độ luyện đề &amp; tra cứu:
+                Đăng ký tài khoản miễn phí để sử dụng đầy đủ 3 chế độ luyện đề:
               </p>
             </div>
             <ul className="space-y-2 text-sm text-slate-700">
               {[
-                `Thi thử full ${subject.question_count} câu hỏi phân tầng Dễ → Khó`,
+                `Thi thử chuẩn ${Math.min(50, Math.max(1, activeCount))} câu hỏi phân tầng Dễ → Khó`,
+                'Ôn tập tức thì & tùy chỉnh bộ đề theo chương',
                 'Xem chi tiết đáp án đúng/sai & làm lại các câu sai',
-                'Tra cứu toàn bộ ngân hàng câu hỏi & tài liệu ôn tập',
-                'Lưu lịch sử & biểu đồ phân tích theo chương',
+                'Lưu lịch sử làm bài & tải kho tài liệu ôn tập',
               ].map((line) => (
                 <li key={line} className="flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-[#b91c1c] shrink-0" />
@@ -206,7 +211,7 @@ export function GuestTrialView({ subject }: Props) {
           </div>
 
           <Link
-            href={`/auth?next=/subjects/${subject.slug}`}
+            href={`/auth?next=${encodeURIComponent(authNext)}`}
             className="w-full py-3 px-4 rounded-xl bg-[#b91c1c] hover:bg-[#991b1b] text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm"
           >
             <LogIn className="w-4 h-4" />
@@ -236,7 +241,7 @@ export function GuestTrialView({ subject }: Props) {
             </div>
           </div>
 
-          <div className="q-text">{q.question}</div>
+          <div className="q-text">{stripStudyNotes(q.question)}</div>
 
           <div className="options-list">
             {q.options.map((opt, idx) => {

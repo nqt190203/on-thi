@@ -1,8 +1,16 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, BookOpen, GraduationCap, Library } from 'lucide-react';
+import {
+  ArrowLeft,
+  ArrowRight,
+  BookMarked,
+  BookOpen,
+  FileText,
+  GraduationCap,
+  Layers,
+} from 'lucide-react';
 import { buildExamQuestions, gradeExam, shuffleArray } from '@/lib/examEngine';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type {
@@ -11,6 +19,7 @@ import type {
   MaterialItem,
   Profile,
   Question,
+  QuizItem,
   SubjectCatalogItem,
 } from '@/types/quiz';
 import { BankAndMaterialsView } from './exam/BankAndMaterialsView';
@@ -21,15 +30,32 @@ import { ResultDashboard } from './exam/ResultDashboard';
 
 interface Props {
   subject: SubjectCatalogItem;
+  quizzes: QuizItem[];
   questions: Question[];
   materials: MaterialItem[];
   profile: Profile | null;
+  initialQuizSlug?: string | null;
 }
 
-export function SubjectWorkspaceClient({ subject, questions, materials, profile }: Props) {
-  const allChapters = subject.chapters.map((c) => c.chapter);
+const PASTEL_STYLES = [
+  'bg-rose-50 text-rose-700 border border-rose-100',
+  'bg-amber-50 text-amber-700 border border-amber-100',
+  'bg-blue-50 text-blue-700 border border-blue-100',
+  'bg-emerald-50 text-emerald-700 border border-emerald-100',
+];
 
-  const [tab, setTab] = useState<'exam' | 'bank'>('exam');
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function SubjectWorkspaceClient({
+  subject,
+  quizzes,
+  questions,
+  materials,
+  profile,
+  initialQuizSlug = null,
+}: Props) {
+  const [tab, setTab] = useState<'exam' | 'materials'>('exam');
+  const [selectedQuizSlug, setSelectedQuizSlug] = useState<string | null>(initialQuizSlug);
   const [view, setView] = useState<'setup' | 'running' | 'result'>('setup');
   const [selectedMode, setSelectedMode] = useState<'exam' | 'practice' | 'custom'>('exam');
 
@@ -42,12 +68,30 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
 
+  const activeQuiz = useMemo(() => {
+    if (!selectedQuizSlug) return null;
+    return quizzes.find((qz) => qz.slug === selectedQuizSlug) ?? null;
+  }, [quizzes, selectedQuizSlug]);
+
+  const activeQuizQuestions = useMemo(() => {
+    if (!activeQuiz) return [];
+    const isSynthetic =
+      activeQuiz.id.startsWith('legacy-default-') || activeQuiz.id.startsWith('00000000-');
+    if (isSynthetic) return questions;
+    const matched = questions.filter((q) => q.quiz_id === activeQuiz.id);
+    if (matched.length === 0 && quizzes.length === 1 && questions.every((q) => !q.quiz_id)) {
+      return questions;
+    }
+    return matched;
+  }, [activeQuiz, questions, quizzes.length]);
+
   const latestStateRef = useRef({
     examQuestions,
     userAnswers,
     secondsRemaining,
     totalSecondsAllocated,
     selectedMode,
+    activeQuiz,
   });
   latestStateRef.current = {
     examQuestions,
@@ -55,7 +99,20 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
     secondsRemaining,
     totalSecondsAllocated,
     selectedMode,
+    activeQuiz,
   };
+
+  function selectQuiz(slug: string | null) {
+    setSelectedQuizSlug(slug);
+    setView('setup');
+    setTab('exam');
+    if (typeof window !== 'undefined') {
+      const targetUrl = slug
+        ? `/subjects/${subject.slug}?quiz=${encodeURIComponent(slug)}`
+        : `/subjects/${subject.slug}`;
+      window.history.replaceState(null, '', targetUrl);
+    }
+  }
 
   const submitExam = useCallback(async () => {
     const snap = latestStateRef.current;
@@ -72,7 +129,11 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
     if (profile && isSupabaseConfigured()) {
       try {
         const supabase = createClient();
-        await supabase.from('exam_attempts').insert({
+        const quizId = snap.activeQuiz?.id;
+        const isRealUuid =
+          typeof quizId === 'string' && UUID_REGEX.test(quizId) && !quizId.startsWith('00000000-');
+
+        const basePayload = {
           user_id: profile.id,
           subject_id: subject.id,
           mode: snap.selectedMode,
@@ -80,7 +141,15 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
           correct_count: res.correctCount,
           score_10: Number(res.score10),
           duration_seconds: res.usedMin * 60 + res.usedSec,
-        });
+        };
+
+        const { error } = isRealUuid
+          ? await supabase.from('exam_attempts').insert({ ...basePayload, quiz_id: quizId })
+          : await supabase.from('exam_attempts').insert(basePayload);
+
+        if (error && isRealUuid) {
+          await supabase.from('exam_attempts').insert(basePayload);
+        }
       } catch {
         // Keep grading responsive even if attempt log insert fails
       }
@@ -159,7 +228,7 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
 
   function handleStartFromCard(payload: StartExamPayload) {
     setSelectedMode(payload.mode);
-    const built = buildExamQuestions(questions, {
+    const built = buildExamQuestions(activeQuizQuestions, {
       selectedChapters: payload.selectedChapters,
       requestedCount: payload.requestedCount,
       orderMode: payload.orderMode,
@@ -192,15 +261,15 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
   const headerBar = (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center shrink-0">
+        <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-100 text-[#b91c1c] flex items-center justify-center shrink-0">
           <GraduationCap className="w-5 h-5" />
         </div>
         <div>
           <h2 className="text-xl font-extrabold text-slate-900">{subject.title}</h2>
           <p className="text-xs sm:text-sm text-slate-500">
             {profile
-              ? `${questions.length} câu hỏi • ${materials.length} tài liệu ôn tập`
-              : `${subject.question_count} câu hỏi • Chế độ Làm thử dành cho Khách`}
+              ? `${quizzes.length} bài trắc nghiệm • ${materials.length} tài liệu ôn tập`
+              : `${quizzes.length} bài trắc nghiệm • Chế độ Làm thử dành cho Khách`}
           </p>
         </div>
       </div>
@@ -213,14 +282,14 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
               className={`btn ${tab === 'exam' ? 'btn-primary' : 'btn-outline'}`}
             >
               <BookOpen className="w-4 h-4" />
-              <span>Phòng thi</span>
+              <span>Bài trắc nghiệm ({quizzes.length})</span>
             </button>
             <button
-              onClick={() => setTab('bank')}
-              className={`btn ${tab === 'bank' ? 'btn-primary' : 'btn-outline'}`}
+              onClick={() => setTab('materials')}
+              className={`btn ${tab === 'materials' ? 'btn-primary' : 'btn-outline'}`}
             >
-              <Library className="w-4 h-4" />
-              <span>Tra cứu ngân hàng đề ({questions.length})</span>
+              <FileText className="w-4 h-4" />
+              <span>Tài liệu ôn tập ({materials.length})</span>
             </button>
           </>
         )}
@@ -232,11 +301,135 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
     </div>
   );
 
+  // Level 2: Quiz Selection View when no quiz is selected yet
+  const quizListView = (
+    <div className="space-y-5">
+      <div className="rounded-2xl border border-slate-200 bg-white shadow-sm px-6 py-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div className="flex items-center gap-2 font-extrabold text-slate-900 text-base sm:text-lg">
+            <Layers className="w-5 h-5 text-[#b91c1c]" />
+            <span>Chọn bài trắc nghiệm — {subject.title}</span>
+          </div>
+          <p className="text-sm text-slate-500 mt-1">
+            Một môn học có thể gồm nhiều bộ đề từ các nguồn câu hỏi khác nhau. Hãy chọn một bài trắc nghiệm bên dưới để vào phòng thi.
+          </p>
+        </div>
+      </div>
+
+      {quizzes.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-10 text-center space-y-3">
+          <div className="text-slate-600 font-semibold">
+            Môn học này hiện chưa có bài trắc nghiệm nào được mở.
+          </div>
+          <p className="text-xs text-slate-500">
+            Quản trị viên có thể tạo bài trắc nghiệm và import câu hỏi tại trang Quản trị.
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          {quizzes.map((qz, idx) => {
+            const pastelCls = PASTEL_STYLES[idx % PASTEL_STYLES.length];
+            return (
+              <div
+                key={qz.id}
+                className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm hover:shadow-md transition p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${pastelCls}`}>
+                      <BookOpen className="w-5 h-5" />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5 justify-end">
+                      {!qz.is_published && <span className="badge badge-gray">Đang ẩn</span>}
+                      <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-700 border border-slate-200">
+                        {qz.question_count} câu hỏi
+                      </span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <h3 className="text-base sm:text-lg font-extrabold text-slate-900 leading-snug">
+                      {qz.title}
+                    </h3>
+                    <p className="text-sm text-slate-500 mt-1 line-clamp-2">
+                      {qz.description || 'Bộ câu hỏi trắc nghiệm chuẩn hóa theo chương mục.'}
+                    </p>
+                  </div>
+
+                  {qz.source_note && (
+                    <div className="inline-flex items-center gap-1.5 rounded-lg bg-slate-50 border border-slate-200/80 px-2.5 py-1 text-xs text-slate-600">
+                      <span className="font-semibold text-slate-700">Nguồn:</span>
+                      <span>{qz.source_note}</span>
+                    </div>
+                  )}
+                </div>
+
+                <div className="pt-3.5 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-1 text-xs text-slate-500">
+                    <BookMarked className="w-3.5 h-3.5" />
+                    {qz.chapters.length} chuyên đề
+                  </span>
+
+                  <button
+                    type="button"
+                    onClick={() => selectQuiz(qz.slug)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50/70 hover:bg-[#b91c1c] hover:text-white hover:border-[#b91c1c] text-[#991b1b] text-xs sm:text-sm font-semibold transition cursor-pointer"
+                  >
+                    <span>{profile ? 'Vào bài thi' : 'Làm thử'}</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+
+  // Selected Quiz Context Banner (only in setup view)
+  const activeQuizBanner = activeQuiz && (
+    <div className="rounded-2xl border border-slate-200 bg-white shadow-sm px-5 py-4 mb-5 flex flex-wrap items-center justify-between gap-3">
+      <div className="space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-bold uppercase tracking-wide text-[#b91c1c]">
+            Bài trắc nghiệm đang chọn
+          </span>
+          {activeQuiz.source_note && (
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200">
+              Nguồn: {activeQuiz.source_note}
+            </span>
+          )}
+        </div>
+        <h3 className="text-base sm:text-lg font-extrabold text-slate-900">
+          {activeQuiz.title}{' '}
+          <span className="text-sm font-semibold text-slate-500">({activeQuiz.question_count} câu)</span>
+        </h3>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => selectQuiz(null)}
+        className="btn btn-outline"
+      >
+        <ArrowLeft className="w-4 h-4" />
+        <span>Chọn bài trắc nghiệm khác</span>
+      </button>
+    </div>
+  );
+
   if (!profile) {
     return (
       <div>
         {headerBar}
-        <GuestTrialView subject={subject} />
+        {!activeQuiz ? (
+          quizListView
+        ) : (
+          <div>
+            {activeQuizBanner}
+            <GuestTrialView subject={subject} quiz={activeQuiz} />
+          </div>
+        )}
       </div>
     );
   }
@@ -244,10 +437,15 @@ export function SubjectWorkspaceClient({ subject, questions, materials, profile 
   return (
     <div>
       {headerBar}
-      {tab === 'bank' ? (
-        <BankAndMaterialsView questions={questions} materials={materials} chapters={allChapters} />
+      {tab === 'materials' ? (
+        <BankAndMaterialsView materials={materials} />
+      ) : !activeQuiz ? (
+        quizListView
       ) : view === 'setup' ? (
-        <ExamSetupPanel subject={subject} onStartExam={handleStartFromCard} />
+        <div>
+          {activeQuizBanner}
+          <ExamSetupPanel quiz={activeQuiz} onStartExam={handleStartFromCard} />
+        </div>
       ) : view === 'running' ? (
         <ExamRunner
           examQuestions={examQuestions}

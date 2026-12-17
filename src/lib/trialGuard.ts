@@ -1,3 +1,4 @@
+import { stripStudyNotes } from '@/lib/questionSanitizer';
 import type { Question, TrialGradeResult, TrialQuestion } from '@/types/quiz';
 
 export const MIN_TRIAL_QUESTIONS = 5;
@@ -9,7 +10,7 @@ export function clampTrialCount(requested: number): number {
 }
 
 /**
- * Strips answer key (`correct`) before sending trial questions to unauthenticated guests.
+ * Strips answer key (`correct`) and self-study notes before sending trial questions to unauthenticated guests.
  */
 export function sanitizeTrialQuestions(questions: Question[], limit = MAX_TRIAL_QUESTIONS): TrialQuestion[] {
   const capped = clampTrialCount(limit);
@@ -17,7 +18,7 @@ export function sanitizeTrialQuestions(questions: Question[], limit = MAX_TRIAL_
     id: String(q.id),
     chapter: q.chapter,
     section: q.section,
-    question: q.question,
+    question: stripStudyNotes(q.question),
     options: [...q.options],
     difficulty: q.difficulty,
   }));

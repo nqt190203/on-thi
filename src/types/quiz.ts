@@ -15,6 +15,18 @@ export interface ChapterStat {
   count: number;
 }
 
+export interface QuizItem {
+  id: string;
+  subject_id: string;
+  slug: string;
+  title: string;
+  description: string;
+  source_note: string;
+  is_published: boolean;
+  question_count: number;
+  chapters: ChapterStat[];
+}
+
 export interface SubjectCatalogItem {
   id: string;
   slug: string;
@@ -23,9 +35,10 @@ export interface SubjectCatalogItem {
   icon: string;
   is_published: boolean;
   question_count: number;
-  easy_count: number;
-  medium_count: number;
-  hard_count: number;
+  quiz_count: number;
+  easy_count?: number;
+  medium_count?: number;
+  hard_count?: number;
   material_count: number;
   chapters: ChapterStat[];
 }
@@ -33,6 +46,7 @@ export interface SubjectCatalogItem {
 export interface Question {
   id: string;
   subject_id?: string;
+  quiz_id?: string | null;
   chapter: string;
   section: string;
   question: string;
@@ -70,6 +84,7 @@ export interface ExamAttemptItem {
   id: string;
   user_id: string;
   subject_id: string;
+  quiz_id?: string | null;
   mode: string;
   total_questions: number;
   correct_count: number;

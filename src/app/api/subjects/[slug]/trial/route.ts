@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getFallbackQuestions } from '@/lib/catalog';
 import { shuffleArray } from '@/lib/examEngine';
+import { stripStudyNotes } from '@/lib/questionSanitizer';
 import { createServerSupabase } from '@/lib/supabase/server';
 import { clampTrialCount, sanitizeTrialQuestions } from '@/lib/trialGuard';
+import type { TrialQuestion } from '@/types/quiz';
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function POST(
   request: NextRequest,
@@ -10,10 +14,14 @@ export async function POST(
 ) {
   const { slug } = await context.params;
   let limit = 10;
+  let quizId: string | null = null;
   try {
-    const body = (await request.json()) as { count?: number };
+    const body = (await request.json()) as { count?: number; quizId?: string | null };
     if (typeof body.count === 'number') {
       limit = clampTrialCount(body.count);
+    }
+    if (typeof body.quizId === 'string' && UUID_REGEX.test(body.quizId) && !body.quizId.startsWith('00000000-')) {
+      quizId = body.quizId;
     }
   } catch {
     limit = 10;
@@ -21,13 +29,31 @@ export async function POST(
 
   const supabase = await createServerSupabase();
   if (supabase) {
-    const { data, error } = await supabase.rpc('get_trial_questions', {
-      p_slug: slug,
-      p_limit: limit,
-    });
+    let res = quizId
+      ? await supabase.rpc('get_trial_questions', {
+          p_slug: slug,
+          p_limit: limit,
+          p_quiz_id: quizId,
+        })
+      : await supabase.rpc('get_trial_questions', {
+          p_slug: slug,
+          p_limit: limit,
+        });
 
-    if (!error && Array.isArray(data) && data.length > 0) {
-      return NextResponse.json({ questions: data });
+    if (res.error && quizId) {
+      // Fallback to legacy 2-arg signature before SQL migration runs
+      res = await supabase.rpc('get_trial_questions', {
+        p_slug: slug,
+        p_limit: limit,
+      });
+    }
+
+    if (!res.error && Array.isArray(res.data) && res.data.length > 0) {
+      const cleaned = (res.data as TrialQuestion[]).map((q) => ({
+        ...q,
+        question: stripStudyNotes(q.question),
+      }));
+      return NextResponse.json({ questions: cleaned });
     }
   }
 
@@ -36,5 +62,5 @@ export async function POST(
     return NextResponse.json({ questions: sanitizeTrialQuestions(picked, limit) });
   }
 
-  return NextResponse.json({ error: 'Không tìm thấy môn học hoặc chưa có câu hỏi.' }, { status: 404 });
+  return NextResponse.json({ error: 'Không tìm thấy bài trắc nghiệm hoặc chưa có câu hỏi.' }, { status: 404 });
 }

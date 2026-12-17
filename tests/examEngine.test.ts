@@ -14,9 +14,10 @@ describe('Exam Engine & 325-question seed integrity', () => {
     expect(bank).toHaveLength(325);
     const catalog = getFallbackCatalogItem();
     expect(catalog.question_count).toBe(325);
-    expect(catalog.easy_count).toBe(68);
-    expect(catalog.medium_count).toBe(184);
-    expect(catalog.hard_count).toBe(73);
+    expect(catalog.quiz_count).toBe(1);
+    expect(bank.filter((q) => q.difficulty === 'easy')).toHaveLength(68);
+    expect(bank.filter((q) => q.difficulty === 'medium')).toHaveLength(184);
+    expect(bank.filter((q) => q.difficulty === 'hard')).toHaveLength(73);
     expect(catalog.chapters).toHaveLength(5);
   });
 

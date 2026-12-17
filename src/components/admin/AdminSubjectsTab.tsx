@@ -84,14 +84,30 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
           .eq('id', editingId);
         if (upErr) throw upErr;
       } else {
-        const { error: inErr } = await supabase.from('subjects').insert({
-          title: title.trim(),
-          slug: cleanSlug,
-          icon: icon.trim() || '★',
-          description: description.trim(),
-          is_published: isPublished,
-        });
+        const { data: insertedSub, error: inErr } = await supabase
+          .from('subjects')
+          .insert({
+            title: title.trim(),
+            slug: cleanSlug,
+            icon: icon.trim() || '★',
+            description: description.trim(),
+            is_published: isPublished,
+          })
+          .select('id')
+          .single();
         if (inErr) throw inErr;
+
+        if (insertedSub?.id) {
+          // Best-effort create default quiz for the newly created subject
+          await supabase.from('quizzes').insert({
+            subject_id: insertedSub.id,
+            slug: 'bo-de-chuan',
+            title: `Bộ đề tổng hợp - ${title.trim()}`,
+            description: 'Bộ câu hỏi trắc nghiệm tổng hợp theo chương mục.',
+            source_note: 'Bộ đề mặc định',
+            is_published: true,
+          });
+        }
       }
 
       resetForm();
@@ -213,7 +229,7 @@ export function AdminSubjectsTab({ subjects, onRefresh }: Props) {
                 <div>
                   <div className="font-bold text-sm text-slate-900">{s.title}</div>
                   <div className="text-xs text-slate-500">
-                    /{s.slug} • {s.question_count} câu • {s.material_count} tài liệu
+                    /{s.slug} • {s.quiz_count} bài trắc nghiệm • {s.question_count} câu • {s.material_count} tài liệu
                   </div>
                 </div>
               </div>

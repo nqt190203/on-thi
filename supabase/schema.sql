@@ -1,6 +1,6 @@
 -- ============================================================
--- Schema & RLS cho Product Web Ôn Thi Trắc Nghiệm Đa Môn
--- Chạy toàn bộ file này trong Supabase SQL Editor
+-- Schema & RLS cho Product Web Ôn Thi Trắc Nghiệm Đa Môn (2 Cấp: Môn -> Bài trắc nghiệm)
+-- Chạy file này khi khởi tạo mới hoàn toàn trên Supabase SQL Editor
 -- ============================================================
 
 create extension if not exists pgcrypto;
@@ -17,7 +17,6 @@ create table if not exists public.profiles (
 
 alter table public.profiles enable row level security;
 
--- Helper functions (SECURITY DEFINER tránh đệ quy RLS)
 create or replace function public.is_admin()
 returns boolean
 language sql
@@ -49,7 +48,6 @@ as $$
   );
 $$;
 
--- Trigger tự động tạo profile mặc định role = 'user' khi đăng ký mới
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -93,7 +91,7 @@ create table if not exists public.subjects (
   slug text unique not null,
   title text not null,
   description text not null default '',
-  icon text not null default '📚',
+  icon text not null default '★',
   is_published boolean not null default true,
   created_by uuid references auth.users(id) on delete set null,
   created_at timestamptz not null default now(),
@@ -123,10 +121,59 @@ create policy "subjects_admin_delete"
   on public.subjects for delete
   using (public.is_admin());
 
--- 3. QUESTIONS (ngân hàng câu hỏi theo môn)
+-- 3. QUIZZES (các bài trắc nghiệm / bộ đề thuộc mỗi môn)
+create table if not exists public.quizzes (
+  id uuid primary key default gen_random_uuid(),
+  subject_id uuid not null references public.subjects(id) on delete cascade,
+  slug text not null,
+  title text not null,
+  description text not null default '',
+  source_note text not null default '',
+  is_published boolean not null default true,
+  created_by uuid references auth.users(id) on delete set null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  unique (subject_id, slug)
+);
+
+create index if not exists idx_quizzes_subject_id on public.quizzes(subject_id);
+alter table public.quizzes enable row level security;
+
+drop policy if exists "quizzes_select_published_or_admin" on public.quizzes;
+create policy "quizzes_select_published_or_admin"
+  on public.quizzes for select
+  using (
+    public.is_admin()
+    or (
+      is_published = true
+      and exists (
+        select 1 from public.subjects s
+        where s.id = subject_id and s.is_published = true
+      )
+    )
+  );
+
+drop policy if exists "quizzes_admin_insert" on public.quizzes;
+create policy "quizzes_admin_insert"
+  on public.quizzes for insert
+  with check (public.is_admin());
+
+drop policy if exists "quizzes_admin_update" on public.quizzes;
+create policy "quizzes_admin_update"
+  on public.quizzes for update
+  using (public.is_admin())
+  with check (public.is_admin());
+
+drop policy if exists "quizzes_admin_delete" on public.quizzes;
+create policy "quizzes_admin_delete"
+  on public.quizzes for delete
+  using (public.is_admin());
+
+-- 4. QUESTIONS (ngân hàng câu hỏi gắn với môn và bài trắc nghiệm)
 create table if not exists public.questions (
   id uuid primary key default gen_random_uuid(),
   subject_id uuid not null references public.subjects(id) on delete cascade,
+  quiz_id uuid references public.quizzes(id) on delete cascade,
   chapter text not null,
   section text not null default '',
   question text not null,
@@ -137,9 +184,9 @@ create table if not exists public.questions (
 );
 
 create index if not exists idx_questions_subject_id on public.questions(subject_id);
+create index if not exists idx_questions_quiz_id on public.questions(quiz_id);
 alter table public.questions enable row level security;
 
--- Khách chưa đăng nhập (anon) KHÔNG thể SELECT trực tiếp bảng questions (chống lộ đáp án)
 drop policy if exists "questions_select_active_user_or_admin" on public.questions;
 create policy "questions_select_active_user_or_admin"
   on public.questions for select
@@ -170,7 +217,7 @@ create policy "questions_admin_delete"
   on public.questions for delete
   using (public.is_admin());
 
--- 4. MATERIALS (tài liệu ôn tập theo môn)
+-- 5. MATERIALS (tài liệu ôn tập theo môn)
 create table if not exists public.materials (
   id uuid primary key default gen_random_uuid(),
   subject_id uuid not null references public.subjects(id) on delete cascade,
@@ -215,11 +262,12 @@ create policy "materials_admin_delete"
   on public.materials for delete
   using (public.is_admin());
 
--- 5. EXAM_ATTEMPTS (lịch sử làm bài cá nhân)
+-- 6. EXAM_ATTEMPTS (lịch sử làm bài cá nhân)
 create table if not exists public.exam_attempts (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
   subject_id uuid not null references public.subjects(id) on delete cascade,
+  quiz_id uuid references public.quizzes(id) on delete set null,
   mode text not null,
   total_questions int not null,
   correct_count int not null,
@@ -241,7 +289,8 @@ create policy "attempts_insert_own"
   on public.exam_attempts for insert
   with check (auth.uid() = user_id and public.is_active_user());
 
--- 6. PUBLIC RPCs CHO TRANG CHỦ & CHẾ ĐỘ LÀM THỬ 5-10 CÂU (KHÔNG LỘ ĐÁP ÁN)
+-- 7. PUBLIC RPCs CHO TRANG CHỦ, DANH SÁCH BÀI TRẮC NGHIỆM & LÀM THỬ
+drop function if exists public.get_subject_catalog();
 create or replace function public.get_subject_catalog()
 returns table (
   id uuid,
@@ -251,9 +300,7 @@ returns table (
   icon text,
   is_published boolean,
   question_count bigint,
-  easy_count bigint,
-  medium_count bigint,
-  hard_count bigint,
+  quiz_count bigint,
   material_count bigint,
   chapters jsonb
 )
@@ -270,18 +317,13 @@ as $$
     s.icon,
     s.is_published,
     coalesce(q_agg.total, 0) as question_count,
-    coalesce(q_agg.easy, 0) as easy_count,
-    coalesce(q_agg.medium, 0) as medium_count,
-    coalesce(q_agg.hard, 0) as hard_count,
+    coalesce(qz_agg.total, 0) as quiz_count,
     coalesce(m_agg.total, 0) as material_count,
     coalesce(q_agg.chapters, '[]'::jsonb) as chapters
   from public.subjects s
   left join lateral (
     select
       count(*) as total,
-      count(*) filter (where q.difficulty = 'easy') as easy,
-      count(*) filter (where q.difficulty = 'medium') as medium,
-      count(*) filter (where q.difficulty = 'hard') as hard,
       coalesce(
         (
           select jsonb_agg(jsonb_build_object('chapter', c.chapter, 'count', c.cnt) order by c.chapter)
@@ -299,6 +341,11 @@ as $$
   ) q_agg on true
   left join lateral (
     select count(*) as total
+    from public.quizzes qz
+    where qz.subject_id = s.id and (qz.is_published = true or public.is_admin())
+  ) qz_agg on true
+  left join lateral (
+    select count(*) as total
     from public.materials m
     where m.subject_id = s.id
   ) m_agg on true
@@ -308,8 +355,69 @@ $$;
 
 grant execute on function public.get_subject_catalog() to anon, authenticated;
 
--- Lấy tối đa 10 câu hỏi làm thử (tuyệt đối KHÔNG trả về cột correct)
-create or replace function public.get_trial_questions(p_slug text, p_limit int default 10)
+drop function if exists public.get_subject_quizzes(text);
+create or replace function public.get_subject_quizzes(p_slug text)
+returns table (
+  id uuid,
+  subject_id uuid,
+  slug text,
+  title text,
+  description text,
+  source_note text,
+  is_published boolean,
+  question_count bigint,
+  chapters jsonb
+)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select
+    qz.id,
+    qz.subject_id,
+    qz.slug,
+    qz.title,
+    qz.description,
+    qz.source_note,
+    qz.is_published,
+    coalesce(q_agg.total, 0) as question_count,
+    coalesce(q_agg.chapters, '[]'::jsonb) as chapters
+  from public.quizzes qz
+  join public.subjects s on s.id = qz.subject_id
+  left join lateral (
+    select
+      count(*) as total,
+      coalesce(
+        (
+          select jsonb_agg(jsonb_build_object('chapter', c.chapter, 'count', c.cnt) order by c.chapter)
+          from (
+            select q2.chapter, count(*) as cnt
+            from public.questions q2
+            where q2.quiz_id = qz.id
+            group by q2.chapter
+          ) c
+        ),
+        '[]'::jsonb
+      ) as chapters
+    from public.questions q
+    where q.quiz_id = qz.id
+  ) q_agg on true
+  where s.slug = p_slug
+    and (s.is_published = true or public.is_admin())
+    and (qz.is_published = true or public.is_admin())
+  order by qz.created_at asc;
+$$;
+
+grant execute on function public.get_subject_quizzes(text) to anon, authenticated;
+
+drop function if exists public.get_trial_questions(text, int);
+drop function if exists public.get_trial_questions(text, int, uuid);
+create or replace function public.get_trial_questions(
+  p_slug text,
+  p_limit int default 10,
+  p_quiz_id uuid default null
+)
 returns table (
   id uuid,
   chapter text,
@@ -328,14 +436,20 @@ as $$
   join public.subjects s on s.id = q.subject_id
   where s.slug = p_slug
     and (s.is_published = true or public.is_admin())
+    and (p_quiz_id is null or q.quiz_id = p_quiz_id)
   order by random()
   limit least(greatest(coalesce(p_limit, 10), 5), 10);
 $$;
 
-grant execute on function public.get_trial_questions(text, int) to anon, authenticated;
+grant execute on function public.get_trial_questions(text, int, uuid) to anon, authenticated;
 
--- Chấm điểm làm thử ở server: chỉ trả về tổng kết quả, KHÔNG trả đúng/sai từng câu
-create or replace function public.grade_trial_submission(p_slug text, p_answers jsonb)
+drop function if exists public.grade_trial_submission(text, jsonb);
+drop function if exists public.grade_trial_submission(text, jsonb, uuid);
+create or replace function public.grade_trial_submission(
+  p_slug text,
+  p_answers jsonb,
+  p_quiz_id uuid default null
+)
 returns jsonb
 language plpgsql
 stable
@@ -378,7 +492,10 @@ begin
     count(*) filter (where q.correct = sub.selected)::int
   into v_total, v_correct
   from submitted sub
-  join public.questions q on q.id = sub.qid and q.subject_id = v_subject_id;
+  join public.questions q
+    on q.id = sub.qid
+   and q.subject_id = v_subject_id
+   and (p_quiz_id is null or q.quiz_id = p_quiz_id);
 
   if v_total > 0 then
     v_score := round((v_correct::numeric / v_total::numeric) * 10, 2);
@@ -394,9 +511,9 @@ begin
 end;
 $$;
 
-grant execute on function public.grade_trial_submission(text, jsonb) to anon, authenticated;
+grant execute on function public.grade_trial_submission(text, jsonb, uuid) to anon, authenticated;
 
--- 7. STORAGE BUCKET TÀI LIỆU THI
+-- 8. STORAGE BUCKET TÀI LIỆU THI
 insert into storage.buckets (id, name, public)
 values ('study-materials', 'study-materials', false)
 on conflict (id) do nothing;

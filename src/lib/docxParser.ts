@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { stripStudyNotes } from '@/lib/questionSanitizer';
 import type { Difficulty } from '@/types/quiz';
 
 export interface ParsedDocxQuestion {
@@ -112,7 +113,7 @@ export function extractQuestionsFromParagraphs(
     results.push({
       chapter: currentChapter,
       section: 'Import DOCX',
-      question: currentQ.question,
+      question: stripStudyNotes(currentQ.question),
       options: currentQ.options.map((o) => o.text) as [string, string, string, string],
       correct: correctIdx,
       difficulty: 'medium',
