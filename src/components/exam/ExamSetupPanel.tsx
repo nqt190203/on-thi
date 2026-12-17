@@ -205,13 +205,13 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
                     onChange={(e) => setPracCount(Number(e.target.value))}
                     className="field-input"
                   >
-                    <option value={10}>10 câu (5 phút)</option>
-                    <option value={20}>20 câu (10 phút)</option>
-                    <option value={30}>30 câu (15 phút)</option>
-                    <option value={50}>50 câu (60 phút)</option>
+                    <option value={10}>10 câu</option>
+                    <option value={20}>20 câu</option>
+                    <option value={30}>30 câu</option>
+                    <option value={50}>50 câu</option>
                     {showAllOption && (
                       <option value={quiz.question_count}>
-                        Tất cả ({quiz.question_count} câu / {allCustomMinutes} phút)
+                        Tất cả ({quiz.question_count} câu)
                       </option>
                     )}
                   </select>
@@ -296,20 +296,20 @@ export function ExamSetupPanel({ quiz, onStartExam }: Props) {
 
                 <div>
                   <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-                    Số câu / Thời gian:
+                    Số lượng câu:
                   </label>
                   <select
                     value={custCombo}
                     onChange={(e) => setCustCombo(e.target.value)}
                     className="field-input"
                   >
-                    <option value="10-5">10 câu / 5 phút</option>
-                    <option value="20-10">20 câu / 10 phút</option>
-                    <option value="30-15">30 câu / 15 phút</option>
-                    <option value="50-60">50 câu / 60 phút</option>
+                    <option value="10-5">10 câu</option>
+                    <option value="20-10">20 câu</option>
+                    <option value="30-15">30 câu</option>
+                    <option value="50-60">50 câu</option>
                     {showAllOption && (
                       <option value={`${quiz.question_count}-${allCustomMinutes}`}>
-                        Tất cả ({quiz.question_count} câu) / {allCustomMinutes} phút
+                        Tất cả ({quiz.question_count} câu)
                       </option>
                     )}
                   </select>
