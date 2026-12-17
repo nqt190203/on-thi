@@ -123,6 +123,8 @@ export function extractQuestionsFromParagraphs(
 
   for (const p of paragraphs) {
     if (/^(chương|phần)\s+/i.test(p.text) && p.text.length < 120) {
+      flush();
+      currentQ = null;
       currentChapter = p.text;
       continue;
     }

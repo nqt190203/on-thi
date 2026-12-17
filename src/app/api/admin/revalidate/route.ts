@@ -8,7 +8,7 @@ export async function POST() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
   }
 
-  revalidateTag('subject-catalog', 'max');
+  revalidateTag('subject-catalog', { expire: 0 });
   revalidatePath('/');
   revalidatePath('/subjects/[slug]', 'page');
   return NextResponse.json({ revalidated: true });

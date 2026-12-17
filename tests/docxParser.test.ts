@@ -47,8 +47,17 @@ describe('DOCX Red & Bold Answer Parser', () => {
     const parsed = await parseDocxBuffer(new Uint8Array(buffer));
 
     expect(parsed).toHaveLength(160);
-    const chapters = new Set(parsed.map((q) => q.chapter));
-    expect(chapters.size).toBe(5);
+    const chapterCounts: Record<string, number> = {};
+    for (const q of parsed) {
+      chapterCounts[q.chapter] = (chapterCounts[q.chapter] ?? 0) + 1;
+    }
+    expect(Object.keys(chapterCounts)).toHaveLength(5);
+    expect(
+      chapterCounts['Chương Nhập môn: Đối tượng, chức năng, nhiệm vụ và phương pháp học tập']
+    ).toBe(20);
+    expect(
+      chapterCounts['Phần Tổng hợp: Bài học kinh nghiệm và truyền thống vẻ vang của Đảng']
+    ).toBe(10);
 
     for (const q of parsed) {
       expect(q.confidence).toBe('red-bold');
