@@ -58,8 +58,21 @@ export const getCurrentUserProfile = cache(async (): Promise<{
     .eq('id', user.id)
     .single();
 
+  const rawProfile = (profile as Profile | null) ?? null;
+  if (!rawProfile) {
+    return { userId: user.id, profile: null };
+  }
+
+  const metaName =
+    typeof user.user_metadata?.full_name === 'string' && user.user_metadata.full_name.trim()
+      ? user.user_metadata.full_name.trim()
+      : rawProfile.full_name;
+
   return {
     userId: user.id,
-    profile: (profile as Profile | null) ?? null,
+    profile: {
+      ...rawProfile,
+      full_name: metaName,
+    },
   };
 });

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -15,11 +15,14 @@ import {
 } from 'lucide-react';
 import { DIFF_LABELS } from '@/lib/examEngine';
 import { stripStudyNotes } from '@/lib/questionSanitizer';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type { QuizItem, SubjectCatalogItem, TrialGradeResult, TrialQuestion } from '@/types/quiz';
 
 interface Props {
   subject: SubjectCatalogItem;
   quiz?: QuizItem | null;
+  resetSignal?: number;
+  onActiveStateChange?: (isInProgress: boolean) => void;
 }
 
 const DIFF_BADGE_MAP = {
@@ -28,7 +31,12 @@ const DIFF_BADGE_MAP = {
   hard: 'badge-hard',
 } as const;
 
-export function GuestTrialView({ subject, quiz }: Props) {
+export function GuestTrialView({
+  subject,
+  quiz,
+  resetSignal = 0,
+  onActiveStateChange,
+}: Props) {
   const activeCount = quiz ? quiz.question_count : subject.question_count;
   const authNext = `/subjects/${subject.slug}${quiz ? `?quiz=${quiz.slug}` : ''}`;
   const [trialCount, setTrialCount] = useState<number>(10);
@@ -38,8 +46,24 @@ export function GuestTrialView({ subject, quiz }: Props) {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TrialGradeResult | null>(null);
   const [error, setError] = useState('');
+  const [confirmStartOpen, setConfirmStartOpen] = useState(false);
+
+  useEffect(() => {
+    onActiveStateChange?.(questions.length > 0 && !result);
+  }, [questions.length, result, onActiveStateChange]);
+
+  useEffect(() => {
+    if (resetSignal > 0) {
+      setQuestions([]);
+      setAnswers([]);
+      setCurrentIdx(0);
+      setResult(null);
+      setError('');
+    }
+  }, [resetSignal]);
 
   async function startTrial() {
+    setConfirmStartOpen(false);
     setLoading(true);
     setError('');
     setResult(null);
@@ -175,7 +199,7 @@ export function GuestTrialView({ subject, quiz }: Props) {
           </div>
 
           <button
-            onClick={startTrial}
+            onClick={() => setConfirmStartOpen(true)}
             disabled={loading || activeCount === 0}
             className="w-full py-3 px-4 rounded-xl bg-[#d97706] hover:bg-[#b45309] disabled:opacity-50 text-white font-semibold text-sm flex items-center justify-center gap-2 transition shadow-sm cursor-pointer"
           >
@@ -183,6 +207,27 @@ export function GuestTrialView({ subject, quiz }: Props) {
             <span>{loading ? 'Đang tạo đề làm thử...' : `Bắt đầu làm thử ${trialCount} câu`}</span>
           </button>
         </div>
+
+        <ConfirmModal
+          open={confirmStartOpen}
+          title="Xác nhận sẵn sàng làm thử"
+          description="Hệ thống sẽ tạo ngẫu nhiên bộ câu hỏi làm thử dành cho Khách."
+          icon={<Play className="w-5 h-5" />}
+          iconToneClass="bg-amber-50 border border-amber-100 text-amber-700"
+          cancelLabel="Xem lại"
+          confirmLabel="Sẵn sàng, Bắt đầu ngay!"
+          onCancel={() => setConfirmStartOpen(false)}
+          onConfirm={() => void startTrial()}
+        >
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-700 space-y-1">
+            <div>
+              <strong>Bài trắc nghiệm:</strong> {quiz ? quiz.title : subject.title}
+            </div>
+            <div>
+              <strong>Số lượng câu:</strong> {trialCount} câu ngẫu nhiên
+            </div>
+          </div>
+        </ConfirmModal>
 
         <div className="rounded-2xl border border-slate-200 bg-white shadow-sm p-6 flex flex-col justify-between gap-5">
           <div className="space-y-4">

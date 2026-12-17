@@ -92,6 +92,7 @@ export interface ExamAttemptItem {
   duration_seconds: number;
   created_at: string;
   subjects?: { title: string; slug: string; icon: string } | null;
+  quizzes?: { title: string; slug: string } | null;
 }
 
 export interface GradeResult {

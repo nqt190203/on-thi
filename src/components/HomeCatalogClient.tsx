@@ -45,8 +45,6 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
     );
   }, [subjects, keyword]);
 
-  const totalQuizzes = subjects.reduce((acc, s) => acc + s.quiz_count, 0);
-
   return (
     <div className="space-y-6">
       {usingFallback && (
@@ -89,21 +87,13 @@ export function HomeCatalogClient({ subjects, profile, usingFallback }: Props) {
         </div>
 
         {/* Encouraging Exam-Wish Banner (replaces old question/difficulty counters) */}
-        <div className="rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50/90 via-amber-50/60 to-rose-50/70 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className="w-9 h-9 rounded-xl bg-white border border-rose-200/80 text-[#b91c1c] flex items-center justify-center shrink-0 shadow-xs">
-              <Sparkles className="w-4 h-4" />
-            </div>
-            <div className="text-sm text-slate-700 leading-relaxed">
-              <span className="font-bold text-slate-900">Chúc bạn ôn tập hiệu quả &amp; đạt điểm cao!</span>{' '}
-              Giữ vững tinh thần bình tĩnh, luyện đều mỗi ngày để tự tin chinh phục kỳ thi sắp tới.
-            </div>
+        <div className="rounded-xl border border-rose-200/80 bg-gradient-to-r from-rose-50/90 via-amber-50/60 to-rose-50/70 px-4 py-3.5 flex items-start sm:items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-white border border-rose-200/80 text-[#b91c1c] flex items-center justify-center shrink-0 shadow-xs">
+            <Sparkles className="w-4 h-4" />
           </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="px-3 py-1 rounded-full bg-white border border-rose-200/80 text-xs font-semibold text-[#991b1b]">
-              {subjects.length} môn học • {totalQuizzes} bài trắc nghiệm
-            </span>
+          <div className="text-sm text-slate-700 leading-relaxed">
+            <span className="font-bold text-slate-900">Chúc bạn ôn tập hiệu quả &amp; đạt điểm cao!</span>{' '}
+            Giữ vững tinh thần bình tĩnh, luyện đều mỗi ngày để tự tin chinh phục kỳ thi sắp tới.
           </div>
         </div>
 

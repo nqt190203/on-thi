@@ -54,7 +54,7 @@ export function Navbar({ profile }: { profile: Profile | null }) {
               className={`btn ${pathname.startsWith('/history') ? 'btn-white' : 'btn-ghost-white'}`}
             >
               <History className="w-4 h-4" />
-              <span>Lịch sử thi</span>
+              <span>Tài khoản &amp; Lịch sử</span>
             </Link>
           )}
 
@@ -70,13 +70,17 @@ export function Navbar({ profile }: { profile: Profile | null }) {
 
           {profile ? (
             <>
-              <span className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 px-2">
+              <Link
+                href="/history?tab=account"
+                title="Xem và chỉnh sửa thông tin tài khoản"
+                className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold text-white/95 hover:text-white bg-white/10 hover:bg-white/20 px-3 py-1.5 rounded-xl transition"
+              >
                 <User className="w-3.5 h-3.5" />
                 <span>{profile.full_name || profile.email}</span>
                 {profile.role === 'admin' && (
                   <span className="px-2 py-0.5 rounded-full bg-white/20 text-[11px]">Admin</span>
                 )}
-              </span>
+              </Link>
               <button onClick={handleLogout} className="btn btn-ghost-white" type="button">
                 <LogOut className="w-4 h-4" />
                 <span>Đăng xuất</span>

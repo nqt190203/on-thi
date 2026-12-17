@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
+  AlertTriangle,
   ArrowLeft,
   ArrowRight,
   BookMarked,
@@ -10,9 +11,11 @@ import {
   FileText,
   GraduationCap,
   Layers,
+  PlayCircle,
 } from 'lucide-react';
 import { buildExamQuestions, gradeExam, shuffleArray } from '@/lib/examEngine';
 import { createClient, isSupabaseConfigured } from '@/lib/supabase/client';
+import { ConfirmModal } from '@/components/ui/ConfirmModal';
 import type {
   ExamQuestion,
   GradeResult,
@@ -67,6 +70,18 @@ export function SubjectWorkspaceClient({
   const [totalSecondsAllocated, setTotalSecondsAllocated] = useState(3600);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [gradeResult, setGradeResult] = useState<GradeResult | null>(null);
+
+  const [pendingStart, setPendingStart] = useState<{
+    payload: StartExamPayload;
+    built: ExamQuestion[];
+  } | null>(null);
+  const [pendingExitTarget, setPendingExitTarget] = useState<
+    'setup' | 'quiz-list' | 'materials' | null
+  >(null);
+
+  const [guestTrialActive, setGuestTrialActive] = useState(false);
+  const [guestResetSignal, setGuestResetSignal] = useState(0);
+  const [confirmGuestExitOpen, setConfirmGuestExitOpen] = useState(false);
 
   const activeQuiz = useMemo(() => {
     if (!selectedQuizSlug) return null;
@@ -226,8 +241,34 @@ export function SubjectWorkspaceClient({
     setView('running');
   }
 
+  function executeExit(target: 'setup' | 'quiz-list' | 'materials') {
+    setPendingExitTarget(null);
+    setExamQuestions([]);
+    setUserAnswers([]);
+    setFlaggedSet(new Set());
+    setCurrentIdx(0);
+    setIsSubmitted(false);
+    setGradeResult(null);
+
+    if (target === 'setup') {
+      setView('setup');
+    } else if (target === 'quiz-list') {
+      selectQuiz(null);
+    } else {
+      setTab('materials');
+      setView('setup');
+    }
+  }
+
+  function requestLeaveExam(target: 'setup' | 'quiz-list' | 'materials') {
+    if (view === 'running' && !isSubmitted) {
+      setPendingExitTarget(target);
+      return;
+    }
+    executeExit(target);
+  }
+
   function handleStartFromCard(payload: StartExamPayload) {
-    setSelectedMode(payload.mode);
     const built = buildExamQuestions(activeQuizQuestions, {
       selectedChapters: payload.selectedChapters,
       requestedCount: payload.requestedCount,
@@ -239,6 +280,14 @@ export function SubjectWorkspaceClient({
       alert('Không có câu hỏi nào phù hợp với bộ lọc đã chọn!');
       return;
     }
+    setPendingStart({ payload, built });
+  }
+
+  function confirmAndLaunchExam() {
+    if (!pendingStart) return;
+    setSelectedMode(pendingStart.payload.mode);
+    const { built, payload } = pendingStart;
+    setPendingStart(null);
     launchExam(built, payload.minutes);
   }
 
@@ -257,6 +306,17 @@ export function SubjectWorkspaceClient({
     });
     launchExam(rebuilt, Math.max(5, Math.ceil(rebuilt.length * 1.2)));
   }
+
+  const isInsideQuizSession = Boolean(
+    activeQuiz && (view === 'running' || view === 'result' || guestTrialActive)
+  );
+  const answeredInExamCount = userAnswers.filter((a) => a !== null).length;
+
+  const modeLabelMap: Record<'exam' | 'practice' | 'custom', string> = {
+    exam: 'Thi thử Tiêu chuẩn',
+    practice: 'Ôn tập nhanh (Tức thì)',
+    custom: 'Tùy chỉnh bộ đề thi',
+  };
 
   const headerBar = (
     <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -278,14 +338,27 @@ export function SubjectWorkspaceClient({
         {profile && (
           <>
             <button
-              onClick={() => setTab('exam')}
+              onClick={() => {
+                if (view === 'running' && !isSubmitted) {
+                  requestLeaveExam('quiz-list');
+                } else {
+                  setTab('exam');
+                  setView('setup');
+                }
+              }}
               className={`btn ${tab === 'exam' ? 'btn-primary' : 'btn-outline'}`}
             >
               <BookOpen className="w-4 h-4" />
               <span>Bài trắc nghiệm ({quizzes.length})</span>
             </button>
             <button
-              onClick={() => setTab('materials')}
+              onClick={() => {
+                if (view === 'running' && !isSubmitted) {
+                  requestLeaveExam('materials');
+                } else {
+                  setTab('materials');
+                }
+              }}
               className={`btn ${tab === 'materials' ? 'btn-primary' : 'btn-outline'}`}
             >
               <FileText className="w-4 h-4" />
@@ -293,10 +366,27 @@ export function SubjectWorkspaceClient({
             </button>
           </>
         )}
-        <Link href="/" className="btn btn-outline">
-          <ArrowLeft className="w-4 h-4" />
-          <span>Môn khác</span>
-        </Link>
+        {isInsideQuizSession ? (
+          <button
+            type="button"
+            onClick={() => {
+              if (!profile && guestTrialActive) {
+                setConfirmGuestExitOpen(true);
+              } else {
+                requestLeaveExam('setup');
+              }
+            }}
+            className="btn btn-outline"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span>Quay lại</span>
+          </button>
+        ) : (
+          <Link href="/" className="btn btn-outline">
+            <ArrowLeft className="w-4 h-4" />
+            <span>Môn khác</span>
+          </Link>
+        )}
       </div>
     </div>
   );
@@ -426,10 +516,31 @@ export function SubjectWorkspaceClient({
           quizListView
         ) : (
           <div>
-            {activeQuizBanner}
-            <GuestTrialView subject={subject} quiz={activeQuiz} />
+            {!guestTrialActive && activeQuizBanner}
+            <GuestTrialView
+              subject={subject}
+              quiz={activeQuiz}
+              resetSignal={guestResetSignal}
+              onActiveStateChange={setGuestTrialActive}
+            />
           </div>
         )}
+
+        <ConfirmModal
+          open={confirmGuestExitOpen}
+          title="Xác nhận thoát bài làm thử?"
+          description="Bạn đang trong quá trình làm thử. Nếu thoát ngay bây giờ, dữ liệu bài đang làm sẽ không được lưu lại."
+          icon={<AlertTriangle className="w-5 h-5" />}
+          iconToneClass="bg-amber-50 border border-amber-100 text-amber-700"
+          cancelLabel="Tiếp tục làm bài"
+          confirmLabel="Xác nhận thoát"
+          onCancel={() => setConfirmGuestExitOpen(false)}
+          onConfirm={() => {
+            setConfirmGuestExitOpen(false);
+            setGuestResetSignal((c) => c + 1);
+            setGuestTrialActive(false);
+          }}
+        />
       </div>
     );
   }
@@ -482,6 +593,57 @@ export function SubjectWorkspaceClient({
           />
         )
       )}
+
+      {/* Pop-up Xác nhận sẵn sàng bắt đầu bài thi */}
+      <ConfirmModal
+        open={Boolean(pendingStart)}
+        title="Xác nhận sẵn sàng làm bài"
+        description="Bạn đã sẵn sàng bước vào phòng thi chưa? Bộ đếm thời gian sẽ bắt đầu ngay khi bạn xác nhận."
+        icon={<PlayCircle className="w-5 h-5" />}
+        cancelLabel="Xem lại cấu hình"
+        confirmLabel="Sẵn sàng, Bắt đầu ngay!"
+        onCancel={() => setPendingStart(null)}
+        onConfirm={confirmAndLaunchExam}
+      >
+        {pendingStart && activeQuiz && (
+          <div className="rounded-xl bg-slate-50 border border-slate-200 p-3.5 text-xs sm:text-sm text-slate-700 space-y-1.5">
+            <div>
+              <strong>Bài trắc nghiệm:</strong> {activeQuiz.title}
+            </div>
+            <div>
+              <strong>Hình thức:</strong> {modeLabelMap[pendingStart.payload.mode]}
+            </div>
+            <div className="flex flex-wrap gap-x-5 gap-y-1">
+              <span>
+                <strong>Số câu:</strong> {pendingStart.built.length} câu hỏi
+              </span>
+              <span>
+                <strong>Thời gian:</strong> {pendingStart.payload.minutes} phút
+              </span>
+            </div>
+          </div>
+        )}
+      </ConfirmModal>
+
+      {/* Pop-up Xác nhận thoát bài thi đang làm */}
+      <ConfirmModal
+        open={Boolean(pendingExitTarget)}
+        title="Xác nhận thoát bài thi?"
+        description={
+          <>
+            Bạn đã làm <strong>{answeredInExamCount}/{examQuestions.length}</strong> câu. Nếu thoát ngay bây giờ,{' '}
+            <strong>dữ liệu bài thi hiện tại sẽ không được lưu</strong> và bạn sẽ quay về màn chọn hình thức đề thi.
+          </>
+        }
+        icon={<AlertTriangle className="w-5 h-5" />}
+        iconToneClass="bg-amber-50 border border-amber-100 text-amber-700"
+        cancelLabel="Tiếp tục làm bài"
+        confirmLabel="Thoát không lưu"
+        onCancel={() => setPendingExitTarget(null)}
+        onConfirm={() => {
+          if (pendingExitTarget) executeExit(pendingExitTarget);
+        }}
+      />
     </div>
   );
 }
